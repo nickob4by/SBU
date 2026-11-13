@@ -5,6 +5,8 @@ dist/
 **/dist/
 target/
 **/target/
+.wrangler/
+**/.wrangler/
 
 # Binaries & Executables
 *.exe
