@@ -1,0 +1,29 @@
+# Dependencies & Build Outputs
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+target/
+**/target/
+
+# Binaries & Executables
+*.exe
+cloudflared.exe
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+
+# Environment & Local Secrets
+.env
+.env.local
+.env.*.local
+*.local
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
