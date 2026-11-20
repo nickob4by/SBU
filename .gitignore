@@ -14,9 +14,21 @@ cloudflared.exe
 
 # Logs
 *.log
+tunnel.log
 logs/
 npm-debug.log*
 yarn-debug.log*
+
+# Backend Runtime Data Stores
+sbu-backend/data/*.json
+sbu-backend/data/*.tmp
+sbu-backend/data/*.json.tmp
+sbu-backend/data/*.db
+sbu-backend/data/*.db-wal
+sbu-backend/data/*.db-shm
+!sbu-backend/data/.gitkeep
+sbu-backend/storage/pdf_archives/**/*.pdf
+!sbu-backend/storage/pdf_archives/.gitkeep
 
 # Environment & Local Secrets
 .env
@@ -29,3 +41,58 @@ yarn-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Protect all backend runtime data
+/sbu-backend/data/*
+!/sbu-backend/data/.gitkeep
+
+# Protect all uploaded institutional archives
+/sbu-backend/storage/pdf_archives/**
+!/sbu-backend/storage/pdf_archives/.gitkeep
+
+# Protect environment configurations
+.env.*
+!.env.example
+!.env.sample
+
+# Database files and backups
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.bak
+
+# SQLite sidecars/backups for alternative extensions
+*.sqlite-*
+*.sqlite3-*
+*.db.*
+*.sqlite.*
+*.sqlite3.*
+*.sbu-lock
+/backups/
+/runtime/
+
+# Local environment and credential material (examples must contain placeholders only)
+*.env
+*.env.*
+credentials
+credentials.*
+secrets.json
+service-account*.json
+*service-account*.json
+.aws/
+.ssh/
+id_rsa
+id_ed25519
+id_ecdsa
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+!*.env.example
+!*.env.sample
+!.env.example
+!.env.sample

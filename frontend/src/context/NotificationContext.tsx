@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 import { ConfirmDialogModal } from '../components/common/ConfirmDialogModal';
 import { ToastContainer } from '../components/common/ToastContainer';
 
@@ -112,15 +112,28 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setToasts((prev) => [...prev, { id, type, message, duration }]);
   }, []);
 
-  const notify = {
-    success: useCallback((msg: string, dur?: number) => addToast('success', msg, dur), [addToast]),
-    error: useCallback((msg: string, dur?: number) => addToast('error', msg, dur), [addToast]),
-    warning: useCallback((msg: string, dur?: number) => addToast('warning', msg, dur), [addToast]),
-    info: useCallback((msg: string, dur?: number) => addToast('info', msg, dur), [addToast]),
-  };
+  const notifySuccess = useCallback((msg: string, dur?: number) => addToast('success', msg, dur), [addToast]);
+  const notifyError = useCallback((msg: string, dur?: number) => addToast('error', msg, dur), [addToast]);
+  const notifyWarning = useCallback((msg: string, dur?: number) => addToast('warning', msg, dur), [addToast]);
+  const notifyInfo = useCallback((msg: string, dur?: number) => addToast('info', msg, dur), [addToast]);
+
+  const notify = useMemo(
+    () => ({
+      success: notifySuccess,
+      error: notifyError,
+      warning: notifyWarning,
+      info: notifyInfo,
+    }),
+    [notifySuccess, notifyError, notifyWarning, notifyInfo]
+  );
+
+  const contextValue = useMemo(
+    () => ({ confirm, alert, notify }),
+    [confirm, alert, notify]
+  );
 
   return (
-    <NotificationContext.Provider value={{ confirm, alert, notify }}>
+    <NotificationContext.Provider value={contextValue}>
       {children}
       
       {/* Global Modal Confirmation / Alert Dialog */}

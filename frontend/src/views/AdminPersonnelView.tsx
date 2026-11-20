@@ -1,26 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   UserPlus,
   Search,
-  Filter,
-  Eye,
-  EyeOff,
   Copy,
-  Check,
   KeyRound,
   Trash2,
-  Edit2,
+  Pencil,
   Plus,
   Loader2,
+  MoreVertical,
+  ShieldCheck,
+  User,
+  Lock,
+  Phone,
+  SlidersHorizontal,
+  UserCheck,
+  UserX,
+  X,
+  Briefcase,
+  HardHat,
 } from 'lucide-react';
-import { PersonnelAccount, PersonnelType } from '../types/auth';
+import {
+  ACTION_PERMISSION_FLAGS,
+  ALL_SUBTAB_IDS,
+  PersonnelAccount,
+  PersonnelType,
+  getSubtabLabel,
+} from '../types/auth';
+import {
+  TABLE_FRAME_CLASS,
+  TableContainer,
+  TableThead,
+  TABLE_BODY_CLASS,
+  getTableCellClass,
+  getTableRowClass,
+} from '../components/common/TableContainer';
+import { RowActionMenuState } from '../components/common/RowActionMenuPortal';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { CreatePersonnelModal } from '../components/admin/CreatePersonnelModal';
 import { AdminResetPasswordModal } from '../components/admin/AdminResetPasswordModal';
+import { PersonnelPermissionsModal } from '../components/admin/PersonnelPermissionsModal';
 import { AddPersonnelCategoryModal } from '../components/admin/AddPersonnelCategoryModal';
 import { EditPersonnelCategoryModal } from '../components/admin/EditPersonnelCategoryModal';
 import { useConfirm, useNotification } from '../context/NotificationContext';
 import { SubTab } from '../components/Sidebar';
 import { API_BASE } from '../config/apiConfig';
+import { authFetch } from '../utils/authToken';
 
 interface AdminPersonnelViewProps {
   currentSubTab?: SubTab;
@@ -43,18 +68,22 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
   const [typesList, setTypesList] = useState<PersonnelType[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Search & Filter
+  // Search & Filter (Accounts + Categories)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('ALL');
+  const [categorySearch, setCategorySearch] = useState('');
+  const [categoryUsageFilter, setCategoryUsageFilter] = useState<'ALL' | 'IN_USE' | 'UNASSIGNED'>('ALL');
 
-  // Password reveal state map { [username]: boolean }
-  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
-  const [copiedUser, setCopiedUser] = useState<string | null>(null);
-
-  // Modals state
+  // Row action menu & modals state
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const categoryTableScrollRef = useRef<HTMLDivElement | null>(null);
+  const [actionMenu, setActionMenu] = useState<RowActionMenuState<PersonnelAccount> | null>(null);
+  const [categoryActionMenu, setCategoryActionMenu] =
+    useState<RowActionMenuState<PersonnelType> | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPersonnel, setEditingPersonnel] = useState<PersonnelAccount | null>(null);
   const [resetTargetPersonnel, setResetTargetPersonnel] = useState<PersonnelAccount | null>(null);
+  const [permissionsTarget, setPermissionsTarget] = useState<PersonnelAccount | null>(null);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<PersonnelType | null>(null);
 
@@ -62,8 +91,8 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
     try {
       setLoading(true);
       const [resPersonnel, resTypes] = await Promise.all([
-        fetch(`${API_BASE}/api/admin/personnel`),
-        fetch(`${API_BASE}/api/admin/personnel-types`),
+        authFetch(`${API_BASE}/api/admin/personnel`),
+        authFetch(`${API_BASE}/api/admin/personnel-types`),
       ]);
 
       if (resPersonnel.ok && resTypes.ok) {
@@ -83,22 +112,162 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
     fetchData();
   }, []);
 
-  const togglePasswordReveal = (username: string) => {
-    setRevealedPasswords((prev) => ({
-      ...prev,
-      [username]: !prev[username],
-    }));
+  const toggleRowMenu = <T extends { id: string }>(
+    buttonEl: HTMLButtonElement,
+    item: T,
+    currentMenu: RowActionMenuState<T> | null,
+    setMenu: React.Dispatch<React.SetStateAction<RowActionMenuState<T> | null>>,
+    scrollRef: React.RefObject<HTMLDivElement | null>
+  ) => {
+    if (currentMenu?.item.id === item.id) {
+      setMenu(null);
+      return;
+    }
+    const rect = buttonEl.getBoundingClientRect();
+    const containerRect = scrollRef.current?.getBoundingClientRect();
+    setMenu({
+      anchorRect: {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        right: rect.right,
+      },
+      containerBottom:
+        containerRect && containerRect.height > 0 ? containerRect.bottom : window.innerHeight,
+      item,
+      key: item.id,
+    });
   };
 
-  const handleCopyPassword = (username: string, pass: string) => {
-    navigator.clipboard.writeText(pass);
-    setCopiedUser(username);
-    setTimeout(() => setCopiedUser(null), 2000);
+  const openActionMenu = (buttonEl: HTMLButtonElement, person: PersonnelAccount) => {
+    toggleRowMenu(buttonEl, person, actionMenu, setActionMenu, tableScrollRef);
+  };
+
+  const openCategoryActionMenu = (buttonEl: HTMLButtonElement, category: PersonnelType) => {
+    toggleRowMenu(
+      buttonEl,
+      category,
+      categoryActionMenu,
+      setCategoryActionMenu,
+      categoryTableScrollRef
+    );
+  };
+
+  const getCategoryMeta = (pt: PersonnelType) => {
+    const rawCategory = (pt.category || '').toLowerCase();
+    const lowerName = pt.name.toLowerCase();
+
+    if (
+      rawCategory === 'contractor' ||
+      lowerName.includes('contractor') ||
+      lowerName.includes('menba') ||
+      lowerName.includes('provider')
+    ) {
+      return {
+        label: 'Contractor',
+        icon: HardHat,
+        badgeClass:
+          'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60',
+      };
+    }
+
+    if (
+      rawCategory === 'admin' ||
+      lowerName.includes('system administrator') ||
+      lowerName.includes('admin')
+    ) {
+      return {
+        label: 'System',
+        icon: ShieldCheck,
+        badgeClass:
+          'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/60',
+      };
+    }
+
+    return {
+      label: 'DASURECO',
+      icon: Briefcase,
+      badgeClass:
+        'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/60',
+    };
+  };
+
+  const handleCopyUsername = async (username: string) => {
+    try {
+      await navigator.clipboard.writeText(username);
+      notify.success(`Copied username "@${username}" to clipboard.`);
+    } catch {
+      notify.error('Could not copy username to clipboard.');
+    }
+  };
+
+  const handleToggleActiveStatus = async (personnel: PersonnelAccount) => {
+    const isSelf =
+      currentUser &&
+      (currentUser.id === personnel.id || currentUser.username === personnel.username);
+
+    if (personnel.username === 'admin') {
+      notify.error('The primary administrator account cannot be suspended.');
+      return;
+    }
+
+    if (isSelf) {
+      notify.error('You cannot suspend your own active session account.');
+      return;
+    }
+
+    const currentlyActive = personnel.is_active !== false;
+    const nextActive = !currentlyActive;
+
+    const confirmed = await confirm({
+      title: currentlyActive ? 'Suspend Personnel Account' : 'Activate Personnel Account',
+      message: currentlyActive
+        ? `Suspend @${personnel.username} (${personnel.name})? They will immediately lose sign-in access until reactivated.`
+        : `Reactivate @${personnel.username} (${personnel.name})? They will regain sign-in access with their configured permissions.`,
+      confirmText: currentlyActive ? 'Suspend Account' : 'Activate Account',
+      variant: currentlyActive ? 'warning' : 'info',
+      targetBadge: `@${personnel.username}`,
+    });
+
+    if (!confirmed) return;
+
+    try {
+      const res = await authFetch(`${API_BASE}/api/admin/personnel/${personnel.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: nextActive }),
+      });
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error || 'Failed to update account status.');
+      }
+
+      setPersonnelList((prev) =>
+        prev.map((p) => (p.id === personnel.id ? { ...p, ...data, is_active: nextActive } : p))
+      );
+      notify.success(
+        nextActive
+          ? `Account @${personnel.username} activated.`
+          : `Account @${personnel.username} suspended.`
+      );
+    } catch (e: any) {
+      notify.error(e.message || 'Error updating account status.');
+    }
   };
 
   const handleDeletePersonnel = async (personnel: PersonnelAccount) => {
+    const isSelf =
+      currentUser &&
+      (currentUser.id === personnel.id || currentUser.username === personnel.username);
+
     if (personnel.username === 'admin') {
       notify.error('The primary administrator account cannot be deleted.');
+      return;
+    }
+
+    if (isSelf) {
+      notify.error('You cannot delete your own active account.');
       return;
     }
 
@@ -113,7 +282,7 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE}/api/admin/personnel/${personnel.id}`, {
+      const res = await authFetch(`${API_BASE}/api/admin/personnel/${personnel.id}`, {
         method: 'DELETE',
       });
       if (res.ok) {
@@ -151,7 +320,7 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
     if (!confirmed) return;
 
     try {
-      const res = await fetch(
+      const res = await authFetch(
         `${API_BASE}/api/admin/personnel-types/${encodeURIComponent(pt.id)}?name=${encodeURIComponent(pt.name)}`,
         {
           method: 'DELETE',
@@ -172,10 +341,13 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
 
   // Filtered personnel
   const filteredPersonnel = personnelList.filter((p) => {
+    const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.personnel_type.toLowerCase().includes(searchQuery.toLowerCase());
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.username.toLowerCase().includes(q) ||
+      p.personnel_type.toLowerCase().includes(q) ||
+      (p.contact || '').toLowerCase().includes(q);
 
     const matchesType =
       selectedTypeFilter === 'ALL' || p.personnel_type === selectedTypeFilter;
@@ -184,18 +356,48 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
   });
 
   const totalAdmins = personnelList.filter((p) => p.is_admin).length;
+  const activeCount = personnelList.filter((p) => p.is_active !== false).length;
+  const suspendedCount = personnelList.length - activeCount;
+
+  // Category metrics & filtering
+  const categoryUserCountMap = new Map<string, number>();
+  for (const person of personnelList) {
+    categoryUserCountMap.set(
+      person.personnel_type,
+      (categoryUserCountMap.get(person.personnel_type) ?? 0) + 1
+    );
+  }
+  const activeRolesCount = typesList.filter(
+    (pt) => (categoryUserCountMap.get(pt.name) ?? 0) > 0
+  ).length;
+  const unassignedCount = typesList.length - activeRolesCount;
+
+  const filteredCategories = typesList.filter((pt) => {
+    const q = categorySearch.trim().toLowerCase();
+    const meta = getCategoryMeta(pt);
+    const matchesSearch =
+      !q || pt.name.toLowerCase().includes(q) || meta.label.toLowerCase().includes(q);
+    const assignedCount = categoryUserCountMap.get(pt.name) ?? 0;
+    const matchesUsage =
+      categoryUsageFilter === 'ALL' ||
+      (categoryUsageFilter === 'IN_USE' && assignedCount > 0) ||
+      (categoryUsageFilter === 'UNASSIGNED' && assignedCount === 0);
+    return matchesSearch && matchesUsage;
+  });
 
   return (
     <div className="space-y-6">
       {!isCategoryTab ? (
         /* ================= ACCOUNTS SUBSECTION ================= */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs">
+        <div className={`${TABLE_FRAME_CLASS} shadow-2xs`}>
           {/* Streamlined In-Table Header */}
           <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Personnel Accounts Directory</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Manage credentials, roles, and granular access permissions
+              <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+                Personnel Accounts Directory
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Manage credentials, account status, roles, and granular access permissions
               </p>
             </div>
             <button
@@ -204,204 +406,406 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                 setEditingPersonnel(null);
                 setIsCreateOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-sm transition-all active:scale-95"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-sm transition-[transform,opacity,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer shrink-0"
             >
-              <UserPlus size={15} />
+              <UserPlus className="w-4 h-4" strokeWidth={1.85} />
               <span>Create Personnel Account</span>
             </button>
           </div>
 
-          {/* Search & Filter Toolbar */}
-          <div className="p-3 sm:px-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row gap-3 items-center justify-between">
-            <div className="relative w-full sm:w-72">
-              <Search size={15} className="absolute left-3 top-2.5 text-slate-400" />
+          {/* Search & Interactive Quick-Filter Pills Toolbar */}
+          <div className="p-3 sm:px-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 flex flex-col lg:flex-row lg:items-center gap-3">
+            <div className="relative w-full lg:w-72 shrink-0">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" strokeWidth={2} />
               <input
                 type="text"
-                placeholder="Search name, username, or role..."
+                placeholder="Search name, @username, phone, or role..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-600 outline-none"
+                className="w-full pl-9 pr-8 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-600 outline-none"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1.5 p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-3 h-3" strokeWidth={2} />
+                </button>
+              )}
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Filter size={15} className="text-slate-400" />
-              <select
-                value={selectedTypeFilter}
-                onChange={(e) => setSelectedTypeFilter(e.target.value)}
-                className="text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-teal-600 outline-none bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium"
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setSelectedTypeFilter('ALL')}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                  selectedTypeFilter === 'ALL'
+                    ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
+                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                }`}
               >
-                <option value="ALL">All Personnel Types</option>
-                {typesList.map((t) => (
-                  <option key={t.id} value={t.name}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+                <span>All</span>
+                <span
+                  className={`tabular-nums font-semibold ${
+                    selectedTypeFilter === 'ALL'
+                      ? 'text-teal-100'
+                      : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                >
+                  ({personnelList.length})
+                </span>
+              </button>
+
+              {typesList.map((pt) => {
+                const count = personnelList.filter((p) => p.personnel_type === pt.name).length;
+                const isSelected = selectedTypeFilter === pt.name;
+                if (count === 0 && !isSelected) return null;
+
+                return (
+                  <button
+                    key={pt.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedTypeFilter((prev) => (prev === pt.name ? 'ALL' : pt.name))
+                    }
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                    }`}
+                  >
+                    <span className="truncate max-w-[200px]">{pt.name}</span>
+                    <span
+                      className={`tabular-nums font-semibold ${
+                        isSelected ? 'text-teal-100' : 'text-slate-400 dark:text-slate-500'
+                      }`}
+                    >
+                      ({count})
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Personnel Table */}
-          <div className="max-h-[520px] overflow-y-auto overflow-x-auto scrollbar-thin">
-            <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead className="sticky top-0 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs z-10 shadow-xs border-b border-slate-200 dark:border-slate-800">
-                <tr className="text-slate-500 dark:text-slate-400 font-medium text-xs">
+          <div
+            ref={tableScrollRef}
+            className="max-h-[520px] overflow-y-auto overflow-x-auto scrollbar-thin"
+          >
+            <table className="w-full text-left text-xs">
+              <TableThead>
+                <tr>
                   <th className="py-2.5 px-3">Personnel</th>
-                  <th className="py-2.5 px-3">Role & Type</th>
-                  <th className="py-2.5 px-3">Username</th>
-                  <th className="py-2.5 px-3">Password</th>
+                  <th className="py-2.5 px-3">Role &amp; Type</th>
+                  <th className="py-2.5 px-3">Status</th>
                   <th className="py-2.5 px-3">Authorized Sub-Tabs</th>
-                  <th className="py-2.5 px-3 text-center">Admin</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                  <th className="py-2.5 px-3 text-center">Privilege</th>
+                  <th className="py-2.5 px-3 text-right w-14">Actions</th>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              </TableThead>
+              <tbody className={TABLE_BODY_CLASS}>
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
-                      <Loader2 size={20} className="animate-spin inline-block mr-2" />
+                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                      <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" strokeWidth={1.85} />
                       Loading personnel directory...
                     </td>
                   </tr>
                 ) : filteredPersonnel.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-8 text-center text-slate-400">
                       No personnel accounts found matching your query.
                     </td>
                   </tr>
                 ) : (
                   filteredPersonnel.map((person) => {
-                    const isRevealed = !!revealedPasswords[person.username];
-                    const isCopied = copiedUser === person.username;
+                    const cellClass = getTableCellClass({ selected: false });
+                    const isActive = person.is_active !== false;
+                    const hasPassword = Boolean(
+                      person.has_password ?? (person.password && person.password.trim().length > 0)
+                    );
+                    const isMenuActive = actionMenu?.item.id === person.id;
+
+                    const visibleSubtabs = person.allowed_subtabs.filter(
+                      (id) => !(ACTION_PERMISSION_FLAGS as readonly string[]).includes(id)
+                    );
+                    const hasAllSections =
+                      person.is_admin &&
+                      ALL_SUBTAB_IDS.every((id) => person.allowed_subtabs.includes(id));
+                    const hasMovements = visibleSubtabs.includes('tech-movements');
+                    const canInputMovements = person.allowed_subtabs.includes('tech-movements-edit');
+                    const hasVisits = visibleSubtabs.includes('tech-barangay');
+                    const canEncodeVisits = person.allowed_subtabs.includes('tech-barangay-edit');
+                    const hasTagging = visibleSubtabs.includes('tech-tagging');
+                    const canEditTagging = person.allowed_subtabs.includes('tech-tagging-edit');
+                    const hasLoadCollection = visibleSubtabs.includes('fin-load-collection');
+                    const canInputLoadCollection = person.allowed_subtabs.includes(
+                      'fin-load-collection-edit'
+                    );
+                    const hasTravelAllowances = visibleSubtabs.includes('req-travel-allowance');
+                    const canApproveAllowances = person.allowed_subtabs.includes(
+                      'req-travel-allowance-approve'
+                    );
+                    const canEditCalendar =
+                      person.allowed_subtabs.includes('general-calendar-edit') ||
+                      person.allowed_subtabs.includes('general-deliverables-edit');
+                    const isSecretary =
+                      Boolean(person.is_secretary) ||
+                      person.allowed_subtabs.includes('general-calendar-secretary');
 
                     return (
-                      <tr key={person.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                        {/* Personnel */}
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-slate-800 dark:bg-slate-700 text-white font-medium flex items-center justify-center text-xs ring-1 ring-slate-300 dark:ring-slate-700">
+                      <tr key={person.id} className={getTableRowClass(false)}>
+                        {/* Personnel: Name + @username pill + mobile number */}
+                        <td className={`py-2.5 px-3 ${cellClass}`}>
+                          <div className="flex items-center gap-2.5 min-w-[210px]">
+                            <div
+                              className={`w-8 h-8 rounded-full shrink-0 font-medium flex items-center justify-center text-xs ring-1 ${
+                                isActive
+                                  ? 'bg-slate-800 dark:bg-slate-700 text-white ring-slate-300 dark:ring-slate-600'
+                                  : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-slate-300 dark:ring-slate-700'
+                              }`}
+                            >
                               {person.name
                                 .split(' ')
+                                .filter(Boolean)
                                 .map((n) => n[0])
                                 .slice(0, 2)
                                 .join('')}
                             </div>
-                            <div>
-                              <p className="font-semibold text-slate-900 dark:text-white">{person.name}</p>
-                              <p className="text-[11px] text-slate-400">{person.contact || 'No phone'}</p>
+                            <div className="min-w-0">
+                              <p
+                                className={`font-semibold leading-snug truncate ${
+                                  isActive
+                                    ? 'text-slate-900 dark:text-white'
+                                    : 'text-slate-500 dark:text-slate-400'
+                                }`}
+                              >
+                                {person.name}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span className="font-mono text-[11px] font-medium text-teal-800 dark:text-teal-300 bg-teal-50/90 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800/60 px-1.5 py-0.5 rounded">
+                                  @{person.username}
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                  <Phone className="w-2.5 h-2.5 text-slate-400" strokeWidth={2} />
+                                  {person.contact || 'No phone'}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </td>
 
-                        {/* Role */}
-                        <td className="py-2.5 px-3">
+                        {/* Role & Type */}
+                        <td className={`py-2.5 px-3 ${cellClass}`}>
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                             {person.personnel_type}
                           </span>
                         </td>
 
-                        {/* Username */}
-                        <td className="py-2.5 px-3">
-                          <span className="font-mono text-teal-800 dark:text-teal-400 font-semibold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
-                            @{person.username}
-                          </span>
-                        </td>
-
-                        {/* Password with Eye Reveal & Copy */}
-                        <td className="py-2.5 px-3">
-                          <div className="inline-flex items-center gap-1.5 font-mono text-slate-700 dark:text-slate-300 bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-md">
-                            <span>{isRevealed ? person.password : '••••••••'}</span>
-                            <button
-                              type="button"
-                              onClick={() => togglePasswordReveal(person.username)}
-                              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-0.5"
-                              title={isRevealed ? 'Hide Password' : 'Show Password'}
+                        {/* Status (Active / Suspended + Password Configured) */}
+                        <td className={`py-2.5 px-3 whitespace-nowrap ${cellClass}`}>
+                          <div className="space-y-1">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                isActive
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                                  : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+                              }`}
                             >
-                              {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyPassword(person.username, person.password || '')}
-                              className="text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 transition-colors p-0.5"
-                              title="Copy password"
-                            >
-                              {isCopied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                            </button>
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  isActive ? 'bg-emerald-500' : 'bg-rose-500'
+                                }`}
+                              />
+                              {isActive ? 'Active' : 'Suspended'}
+                            </span>
+                            <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 pl-0.5">
+                              <Lock className="w-2.5 h-2.5 text-slate-400" strokeWidth={2} />
+                              <span>{hasPassword ? 'Configured' : 'Not Set'}</span>
+                            </div>
                           </div>
                         </td>
 
-                        {/* Allowed Subtabs */}
-                        <td className="py-2.5 px-3">
-                          {person.is_admin ? (
-                            <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 rounded-md">
-                              All Sections (Admin)
-                            </span>
+                        {/* Authorized Subtabs (Human-readable + Clickable Permissions Breakdown trigger) */}
+                        <td className={`py-2.5 px-3 ${cellClass}`}>
+                          {hasAllSections ? (
+                            <button
+                              type="button"
+                              onClick={() => setPermissionsTarget(person)}
+                              title="View full permissions breakdown"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <SlidersHorizontal className="w-3 h-3" strokeWidth={2} />
+                              <span>All Sections ({ALL_SUBTAB_IDS.length})</span>
+                            </button>
                           ) : (
-                            <div className="flex flex-wrap gap-1 max-w-xs">
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                                {person.allowed_subtabs.length} Sub-Tab{person.allowed_subtabs.length > 1 ? 's' : ''}
+                            <div className="flex flex-wrap items-center gap-1 max-w-md">
+                              <button
+                                type="button"
+                                onClick={() => setPermissionsTarget(person)}
+                                title="View permissions breakdown"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition-colors cursor-pointer"
+                              >
+                                <SlidersHorizontal className="w-2.5 h-2.5" strokeWidth={2} />
+                                <span>
+                                  {visibleSubtabs.length} Sub-Tab{visibleSubtabs.length === 1 ? '' : 's'}
+                                </span>
+                              </button>
+
+                              {hasMovements && (
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                    person.is_admin || canInputMovements
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                  }`}
+                                >
+                                  Movements:{' '}
+                                  {person.is_admin
+                                    ? 'Full Access'
+                                    : canInputMovements
+                                      ? 'Can Input'
+                                      : 'View Only'}
+                                </span>
+                              )}
+
+                              {hasVisits && (
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                    person.is_admin || canEncodeVisits
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                  }`}
+                                >
+                                  Visits:{' '}
+                                  {person.is_admin
+                                    ? 'Full Access'
+                                    : canEncodeVisits
+                                      ? 'Can Encode'
+                                      : 'View Only'}
+                                </span>
+                              )}
+
+                              {hasTagging && (
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                    person.is_admin || canEditTagging
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                  }`}
+                                >
+                                  Tagging:{' '}
+                                  {person.is_admin
+                                    ? 'Full Access'
+                                    : canEditTagging
+                                      ? 'Can Upload & Tag'
+                                      : 'View Only'}
+                                </span>
+                              )}
+
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                  person.is_admin || canEditCalendar || isSecretary
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                }`}
+                              >
+                                Calendar:{' '}
+                                {person.is_admin
+                                  ? 'Full Access'
+                                  : isSecretary && canEditCalendar
+                                    ? 'Secretary + Editor'
+                                    : isSecretary
+                                      ? 'Secretary'
+                                      : canEditCalendar
+                                        ? 'Create & Edit'
+                                        : 'View Only'}
                               </span>
-                              {person.allowed_subtabs.slice(0, 3).map((subId) => (
+
+                              {hasLoadCollection && (
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                    person.is_admin || canInputLoadCollection
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                  }`}
+                                >
+                                  Load Collection:{' '}
+                                  {person.is_admin
+                                    ? 'Full Access'
+                                    : canInputLoadCollection
+                                      ? 'Can Input'
+                                      : 'View Only'}
+                                </span>
+                              )}
+
+                              {hasTravelAllowances && (person.is_admin || canApproveAllowances) && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800">
+                                  Allowances: Approver
+                                </span>
+                              )}
+
+                              {visibleSubtabs.slice(0, 3).map((subId) => (
                                 <span
                                   key={subId}
-                                  className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70"
                                 >
-                                  {subId}
+                                  {getSubtabLabel(subId)}
                                 </span>
                               ))}
-                              {person.allowed_subtabs.length > 3 && (
-                                <span className="text-[10px] text-slate-400 self-center">
-                                  +{person.allowed_subtabs.length - 3} more
-                                </span>
+
+                              {visibleSubtabs.length > 3 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPermissionsTarget(person)}
+                                  title="View all permitted sections"
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition-colors cursor-pointer"
+                                >
+                                  +{visibleSubtabs.length - 3} more
+                                </button>
                               )}
                             </div>
                           )}
                         </td>
 
-                        {/* Admin */}
-                        <td className="py-2.5 px-3 text-center">
+                        {/* Privilege (Admin / Member Badge) */}
+                        <td className={`py-2.5 px-3 text-center whitespace-nowrap ${cellClass}`}>
                           {person.is_admin ? (
-                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 shadow-xs" title="Administrator" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                              <ShieldCheck className="w-3 h-3" strokeWidth={2} />
+                              Admin
+                            </span>
                           ) : (
-                            <span className="inline-block w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600" title="Standard User" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                              <User className="w-3 h-3" strokeWidth={2} />
+                              Member
+                            </span>
                           )}
                         </td>
 
-                        {/* Actions */}
-                        <td className="py-2.5 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingPersonnel(person);
-                                setIsCreateOpen(true);
-                              }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                              title="Edit Personnel & Permissions"
-                            >
-                              <Edit2 size={14} />
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setResetTargetPersonnel(person)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                              title="Reset Password"
-                            >
-                              <KeyRound size={14} />
-                            </button>
-
-                            {person.username !== 'admin' && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeletePersonnel(person)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                                title="Delete Personnel Account"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            )}
-                          </div>
+                        {/* Actions (⋮ Three-Dot Menu Trigger) */}
+                        <td className={`py-2.5 px-3 text-right ${cellClass}`}>
+                          <button
+                            type="button"
+                            data-row-menu-trigger="true"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openActionMenu(e.currentTarget, person);
+                            }}
+                            aria-label={`Actions for ${person.name}`}
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuActive}
+                            className={`inline-flex items-center justify-center p-1.5 rounded-full border transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-95 ${
+                              isMenuActive
+                                ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300'
+                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
+                          >
+                            <MoreVertical className="w-4 h-4" strokeWidth={2} />
+                          </button>
                         </td>
                       </tr>
                     );
@@ -411,8 +815,75 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
             </table>
           </div>
 
+          {/* Floating ⋮ Row Action Menu */}
+          <RowActionMenu
+            menu={actionMenu}
+            scrollContainerRef={tableScrollRef}
+            onClose={() => setActionMenu(null)}
+            getMenu={(menuPerson) => {
+              const menuActive = menuPerson.is_active !== false;
+              const isPrimaryAdmin = menuPerson.username === 'admin';
+              const isSelf = Boolean(
+                currentUser &&
+                  (currentUser.id === menuPerson.id ||
+                    currentUser.username === menuPerson.username)
+              );
+              const isProtected = isPrimaryAdmin || isSelf;
+
+              return {
+                code: `@${menuPerson.username}`,
+                status: menuActive ? 'Active' : 'Suspended',
+                items: [
+                  {
+                    key: 'edit',
+                    label: 'Edit Profile & Access',
+                    icon: Pencil,
+                    tone: 'edit',
+                    onClick: () => {
+                      setEditingPersonnel(menuPerson);
+                      setIsCreateOpen(true);
+                    },
+                  },
+                  {
+                    key: 'reset-password',
+                    label: 'Reset Password',
+                    icon: KeyRound,
+                    tone: 'utility',
+                    onClick: () => setResetTargetPersonnel(menuPerson),
+                  },
+                  {
+                    key: 'copy-username',
+                    label: 'Copy Username',
+                    icon: Copy,
+                    tone: 'utility',
+                    onClick: () => handleCopyUsername(menuPerson.username),
+                  },
+                  {
+                    key: 'toggle-status',
+                    label: menuActive ? 'Suspend Account' : 'Activate Account',
+                    icon: menuActive ? UserX : UserCheck,
+                    tone: 'utility',
+                    disabled: isProtected,
+                    badge: isProtected ? 'Protected' : undefined,
+                    onClick: () => handleToggleActiveStatus(menuPerson),
+                  },
+                  {
+                    key: 'delete',
+                    label: 'Delete Account',
+                    icon: Trash2,
+                    tone: 'danger',
+                    disabled: isProtected,
+                    badge: isProtected ? 'Protected' : undefined,
+                    dividerBefore: true,
+                    onClick: () => handleDeletePersonnel(menuPerson),
+                  },
+                ],
+              };
+            }}
+          />
+
           {/* Subtext info footer below Accounts table */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-4 py-3 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-4 py-3 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
             <div className="flex items-center gap-2 flex-wrap">
               <span>
                 Showing <strong className="text-slate-700 dark:text-slate-200">{filteredPersonnel.length}</strong> of{' '}
@@ -420,39 +891,39 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
               </span>
               <span>&middot;</span>
               <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                {personnelList.length} Active
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                {activeCount} Active
               </span>
+              {suspendedCount > 0 && (
+                <>
+                  <span>&middot;</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                    {suspendedCount} Suspended
+                  </span>
+                </>
+              )}
               <span>&middot;</span>
               <span>
                 {totalAdmins} Admin{totalAdmins === 1 ? '' : 's'}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {typesList.map((pt) => {
-                const count = personnelList.filter((p) => p.personnel_type === pt.name).length;
-                if (count === 0) return null;
-                return (
-                  <span
-                    key={pt.id}
-                    className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 shadow-2xs"
-                  >
-                    {pt.name} <span className="text-slate-400 font-bold ml-0.5">({count})</span>
-                  </span>
-                );
-              })}
-            </div>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              Click any sub-tab badge for full feature permissions
+            </span>
           </div>
         </div>
       ) : (
         /* ================= PERSONNEL CATEGORY SUBSECTION ================= */
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-          {/* Streamlined In-Table Header */}
-          <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-2xs">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">Personnel Categories</h2>
+                <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+                  Personnel Categories
+                </h2>
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md font-mono tabular-nums">
                   {typesList.length} Categories
                 </span>
@@ -464,64 +935,224 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
             <button
               type="button"
               onClick={() => setIsAddCategoryOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-medium text-xs shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-sm transition-[transform,opacity,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer shrink-0"
             >
-              <Plus size={15} />
+              <Plus className="w-4 h-4" strokeWidth={1.85} />
               <span>Add Category</span>
             </button>
           </div>
 
-          {/* Full width Category Table */}
-          <div className="max-h-[520px] overflow-y-auto overflow-x-auto scrollbar-thin">
-            <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead className="sticky top-0 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs z-10 shadow-xs border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium text-xs">
+          {/* Compact Search & Quick-Filter Toolbar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative w-full sm:w-72">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" strokeWidth={2} />
+              <input
+                type="text"
+                placeholder="Search category..."
+                value={categorySearch}
+                onChange={(e) => setCategorySearch(e.target.value)}
+                className="w-full pl-9 pr-8 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/70 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-teal-600 outline-none transition-colors"
+              />
+              {categorySearch && (
+                <button
+                  type="button"
+                  onClick={() => setCategorySearch('')}
+                  aria-label="Clear category search"
+                  className="absolute right-2 top-1.5 p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <X className="w-3 h-3" strokeWidth={2} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { key: 'ALL', label: `All (${typesList.length})` },
+                  { key: 'IN_USE', label: 'In Use' },
+                  { key: 'UNASSIGNED', label: 'Unassigned' },
+                ] as const
+              ).map((pill) => {
+                const isSelected = categoryUsageFilter === pill.key;
+                return (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => setCategoryUsageFilter(pill.key)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70'
+                    }`}
+                  >
+                    <span>{pill.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Standardized Table Chrome */}
+          <TableContainer
+            scrollRef={categoryTableScrollRef}
+            maxHeight="max-h-[520px]"
+            tabIndex={0}
+            role="region"
+            aria-label="Personnel categories table"
+          >
+            <table className="w-full text-left text-xs">
+              <TableThead>
                 <tr>
                   <th className="py-2.5 px-4">Category Name</th>
                   <th className="py-2.5 px-4 text-center">Assigned Users</th>
-                  <th className="py-2.5 px-4 text-right">Actions</th>
+                  <th className="py-2.5 px-4 text-right w-16">Actions</th>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {typesList.map((pt) => {
-                  const assignedUsers = personnelList.filter((p) => p.personnel_type === pt.name);
+              </TableThead>
+              <tbody className={TABLE_BODY_CLASS}>
+                {loading ? (
+                  <tr>
+                    <td colSpan={3} className="py-8 text-center text-slate-400">
+                      <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" strokeWidth={1.85} />
+                      Loading personnel categories...
+                    </td>
+                  </tr>
+                ) : filteredCategories.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="py-8 text-center text-slate-400">
+                      No personnel categories match your search or filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredCategories.map((pt) => {
+                    const assignedCount = categoryUserCountMap.get(pt.name) ?? 0;
+                    const cellClass = getTableCellClass({ selected: false });
+                    const meta = getCategoryMeta(pt);
+                    const RoleIcon = meta.icon;
+                    const isMenuActive = categoryActionMenu?.item.id === pt.id;
 
-                  return (
-                    <tr key={pt.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-white">{pt.name}</td>
-                      <td className="py-2.5 px-4 text-center">
-                        <span className="font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-[11px] font-mono tabular-nums">
-                          {assignedUsers.length} user{assignedUsers.length === 1 ? '' : 's'}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                    return (
+                      <tr key={pt.id} className={getTableRowClass(false)}>
+                        <td className={`py-2.5 px-4 ${cellClass}`}>
+                          <div className="flex items-center gap-3 min-w-[240px]">
+                            <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                              <RoleIcon className="w-4 h-4" strokeWidth={1.85} />
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <span className="font-semibold text-slate-900 dark:text-white leading-snug">
+                                {pt.name}
+                              </span>
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${meta.badgeClass}`}
+                              >
+                                {meta.label}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className={`py-2.5 px-4 text-center whitespace-nowrap ${cellClass}`}>
+                          {assignedCount > 0 ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono tabular-nums bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/60">
+                              <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
+                              {assignedCount} user{assignedCount === 1 ? '' : 's'}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium font-mono tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+                              0 users
+                            </span>
+                          )}
+                        </td>
+
+                        <td className={`py-2.5 px-4 text-right ${cellClass}`}>
                           <button
                             type="button"
-                            onClick={() => setEditingCategory(pt)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                            title="Rename Personnel Category"
+                            data-row-menu-trigger="true"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openCategoryActionMenu(e.currentTarget, pt);
+                            }}
+                            aria-label={`Actions for ${pt.name}`}
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuActive}
+                            className={`inline-flex items-center justify-center p-1.5 rounded-full border transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-95 ${
+                              isMenuActive
+                                ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300'
+                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
                           >
-                            <Edit2 size={14} />
+                            <MoreVertical className="w-4 h-4" strokeWidth={2} />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteType(pt)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                            title={
-                              assignedUsers.length > 0
-                                ? `Cannot delete: ${assignedUsers.length} users assigned`
-                                : 'Delete Personnel Category'
-                            }
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
+          </TableContainer>
+
+          {/* Uniform Category RowActionMenu (⋮) */}
+          <RowActionMenu
+            menu={categoryActionMenu}
+            scrollContainerRef={categoryTableScrollRef}
+            onClose={() => setCategoryActionMenu(null)}
+            getMenu={(menuCategory) => {
+              const assignedCount = categoryUserCountMap.get(menuCategory.name) ?? 0;
+              const meta = getCategoryMeta(menuCategory);
+
+              return {
+                code: meta.label,
+                status: `${assignedCount} user${assignedCount === 1 ? '' : 's'}`,
+                items: [
+                  {
+                    key: 'edit-category',
+                    label: 'Edit Category',
+                    icon: Pencil,
+                    tone: 'edit',
+                    onClick: () => setEditingCategory(menuCategory),
+                  },
+                  {
+                    key: 'delete-category',
+                    label: 'Delete Category',
+                    icon: Trash2,
+                    tone: 'danger',
+                    dividerBefore: true,
+                    onClick: () => handleDeleteType(menuCategory),
+                  },
+                ],
+              };
+            }}
+          />
+
+          {/* Matching Table Footer Bar */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span>
+                Showing{' '}
+                <strong className="text-slate-700 dark:text-slate-200">
+                  {filteredCategories.length}
+                </strong>{' '}
+                of{' '}
+                <strong className="text-slate-700 dark:text-slate-200">
+                  {typesList.length}
+                </strong>{' '}
+                categories
+              </span>
+              <span>&bull;</span>
+              <span className="inline-flex items-center gap-1 font-medium text-teal-700 dark:text-teal-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-teal-500" />
+                {activeRolesCount} Active Role{activeRolesCount === 1 ? '' : 's'}
+              </span>
+              <span>&bull;</span>
+              <span className="inline-flex items-center gap-1 font-medium text-slate-500 dark:text-slate-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+                {unassignedCount} Unassigned
+              </span>
+            </div>
+
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              Categories with assigned users cannot be deleted
+            </span>
           </div>
         </div>
       )}
@@ -555,11 +1186,22 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
         isOpen={!!resetTargetPersonnel}
         onClose={() => setResetTargetPersonnel(null)}
         personnel={resetTargetPersonnel}
-        onPasswordResetSuccess={(id, newPass) => {
+        onPasswordResetSuccess={(id) => {
           setPersonnelList((prev) =>
-            prev.map((p) => (p.id === id ? { ...p, password: newPass } : p))
+            prev.map((p) => (p.id === id ? { ...p, has_password: true } : p))
           );
           notify.success('Password successfully reset.');
+        }}
+      />
+
+      {/* Permissions Breakdown Modal */}
+      <PersonnelPermissionsModal
+        isOpen={!!permissionsTarget}
+        onClose={() => setPermissionsTarget(null)}
+        personnel={permissionsTarget}
+        onEditPermissions={(person) => {
+          setEditingPersonnel(person);
+          setIsCreateOpen(true);
         }}
       />
 

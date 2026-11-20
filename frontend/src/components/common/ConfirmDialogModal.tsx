@@ -1,6 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, Trash2, Info, X } from 'lucide-react';
 import { ConfirmOptions } from '../../context/NotificationContext';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { IconBox, IconBoxVariant } from './IconBox';
 
 interface ConfirmDialogModalProps {
   isOpen: boolean;
@@ -17,16 +20,37 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
   onClose,
   onConfirm,
 }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === 'Escape') {
-        onClose();
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      if (!dialog.open) {
+        dialog.showModal();
       }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleCancel = (e: Event) => {
+      e.preventDefault();
+      onClose();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+
+    dialog.addEventListener('cancel', handleCancel);
+    return () => {
+      dialog.removeEventListener('cancel', handleCancel);
+    };
+  }, [onClose]);
+
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
@@ -36,48 +60,51 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
   const config = {
     danger: {
       headerBg: 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-100 dark:border-rose-900/30',
-      iconBg: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25',
+      iconVariant: 'rose' as IconBoxVariant,
       pillText: 'Destructive Action',
       pillColor: 'text-rose-600 dark:text-rose-400',
       badgeBg: 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-800',
       confirmBtn: 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs',
-      icon: <Trash2 size={18} />,
+      icon: <Trash2 className="w-[18px] h-[18px]" strokeWidth={1.85} />,
     },
     warning: {
       headerBg: 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-100 dark:border-amber-900/30',
-      iconBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25',
+      iconVariant: 'amber' as IconBoxVariant,
       pillText: 'Attention Required',
       pillColor: 'text-amber-700 dark:text-amber-400',
       badgeBg: 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
       confirmBtn: 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs',
-      icon: <AlertTriangle size={18} />,
+      icon: <AlertTriangle className="w-[18px] h-[18px]" strokeWidth={1.85} />,
     },
     info: {
       headerBg: 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-100 dark:border-teal-900/30',
-      iconBg: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/25',
+      iconVariant: 'teal' as IconBoxVariant,
       pillText: 'System Notice',
       pillColor: 'text-teal-700 dark:text-teal-300',
       badgeBg: 'bg-teal-100 dark:bg-teal-900/40 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-800',
       confirmBtn: 'bg-teal-700 hover:bg-teal-800 text-white shadow-xs',
-      icon: <Info size={18} />,
+      icon: <Info className="w-[18px] h-[18px]" strokeWidth={1.85} />,
     },
   }[variant];
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
-      onClick={onClose}
+  return createPortal(
+    <dialog
+      ref={dialogRef}
+      aria-modal="true"
+      aria-label={options.title}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) onClose();
+      }}
+      className="sbu-native-dialog w-full max-w-md z-[60]"
     >
       <div
-        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="relative w-full bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden sbu-modal-enter text-left"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className={`p-5 border-b flex items-center justify-between ${config.headerBg}`}>
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${config.iconBg}`}>
-              {config.icon}
-            </div>
+            <IconBox variant={config.iconVariant}>{config.icon}</IconBox>
             <div>
               <span className={`text-xs font-medium block ${config.pillColor}`}>
                 {config.pillText}
@@ -88,10 +115,11 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <X size={16} />
+            <X className="w-4 h-4" strokeWidth={1.85} />
           </button>
         </div>
 
@@ -141,6 +169,7 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>,
+    document.body
   );
 };

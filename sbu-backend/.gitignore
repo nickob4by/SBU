@@ -1,1 +1,11 @@
 /target
+/data/*.json
+/data/*.tmp
+/data/*.json.tmp
+/data/*.db
+/data/*.db-wal
+/data/*.db-shm
+!/data/.gitkeep
+/storage/pdf_archives/**/*.pdf
+!/storage/pdf_archives/.gitkeep
+*.log

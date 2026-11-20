@@ -1,172 +1,496 @@
+import { ExecutiveSummary } from './types';
 import {
-  CollectionEfficiencyData,
-  ExecutiveSummary,
-  FinancialReport,
-  InstitutionalDoc,
-  CommitteeMember,
-  SbuCoordinator,
-  McoAccount,
-  Project,
-  ServiceMemo,
-  TravelSchedule,
-  BarangayVisit,
-} from './types';
+  ExtractMonthlyReportResponse,
+  MonthlyReport,
+} from './types/monthlyReport';
+import {
+  LoadCollectionPayload,
+  LoadCollectionRecord,
+} from './types/loadCollection';
+import {
+  CalendarEvent,
+  CalendarEventPayload,
+  CalendarEventStatus,
+} from './types/calendar';
+import {
+  AssignedTask,
+  CreateAssignedTaskPayload,
+  UpdateAssignedTaskPayload,
+  UpdateAssignedTaskStatusPayload,
+} from './types/assignedTask';
+import {
+  AccountStatusDeleteResponse,
+  AccountStatusImportPayload,
+  AccountStatusImportResponse,
+  AccountStatusParsePreview,
+  AccountStatusStoreResponse,
+  UpdateAccountStatusPayload,
+  UpdateAccountStatusResponse,
+} from './types/accountStatus';
+import {
+  InstitutionalPdfCategory,
+  InstitutionalPdfDocument,
+} from './types/institutionalPdf';
 import { API_BASE as BASE_HOST } from './config/apiConfig';
+import { authFetch } from './utils/authToken';
 
 const API_BASE = `${BASE_HOST}/api`;
 
 export const api = {
-  async getDashboardStats(): Promise<ExecutiveSummary> {
-    const res = await fetch(`${API_BASE}/dashboard/stats`);
+  async getDashboardStats(signal?: AbortSignal): Promise<ExecutiveSummary> {
+    const res = await authFetch(`${API_BASE}/dashboard/stats`, { signal });
     if (!res.ok) throw new Error('Failed to fetch dashboard stats');
     return res.json();
   },
 
-  async getTechnicalSummary() {
-    const res = await fetch(`${API_BASE}/technical/summary`);
-    if (!res.ok) throw new Error('Failed to fetch technical summary');
+  async getMonthlyReports(): Promise<MonthlyReport[]> {
+    const res = await authFetch(`${API_BASE}/monthly-reports`);
+    if (!res.ok) throw new Error('Failed to fetch monthly reports');
     return res.json();
   },
 
-  async getServiceMemos(): Promise<ServiceMemo[]> {
-    const res = await fetch(`${API_BASE}/technical/memos`);
-    if (!res.ok) throw new Error('Failed to fetch service memos');
+  async extractMonthlyReport(file: File): Promise<ExtractMonthlyReportResponse> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    const res = await authFetch(`${API_BASE}/monthly-reports/extract`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.error || 'Failed to parse Excel workbook (.xlsx)');
+    }
     return res.json();
   },
 
-  async createServiceMemo(data: {
-    memo_number: string;
-    title: string;
-    incident_description: string;
-    location: string;
-    reported_by: string;
-    severity: string;
-    assigned_technician: string;
-  }): Promise<ServiceMemo> {
-    const res = await fetch(`${API_BASE}/technical/memos`, {
+  async saveMonthlyReport(
+    report: MonthlyReport,
+    saveMode: 'overwrite' | 'version' = 'overwrite'
+  ): Promise<{ report: MonthlyReport }> {
+    const res = await authFetch(`${API_BASE}/monthly-reports`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ report, save_mode: saveMode }),
     });
-    if (!res.ok) throw new Error('Failed to create service memo');
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.error || 'Failed to save monthly report');
+    }
     return res.json();
   },
 
-  async updateMemoStatus(id: string, status: string, resolution_notes?: string): Promise<ServiceMemo> {
-    const res = await fetch(`${API_BASE}/technical/memos/${id}/status`, {
+  async deleteMonthlyReport(id: string, adminPassword: string): Promise<void> {
+    const res = await authFetch(`${API_BASE}/monthly-reports/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Password': adminPassword,
+      },
+      body: JSON.stringify({ password: adminPassword }),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.error || 'Failed to delete monthly report');
+    }
+  },
+
+  async getLoadCollections(_actorUsername?: string): Promise<LoadCollectionRecord[]> {
+    const res = await authFetch(`${API_BASE}/financial/load-collections`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to fetch load collections');
+    }
+    return res.json();
+  },
+
+  async createLoadCollection(
+    payload: LoadCollectionPayload,
+    _actorUsername?: string
+  ): Promise<LoadCollectionRecord> {
+    const res = await authFetch(`${API_BASE}/financial/load-collections`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to record load collection');
+    }
+    return res.json();
+  },
+
+  async updateLoadCollection(
+    id: string,
+    payload: LoadCollectionPayload,
+    _actorUsername?: string
+  ): Promise<LoadCollectionRecord> {
+    const res = await authFetch(`${API_BASE}/financial/load-collections/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to update load collection');
+    }
+    return res.json();
+  },
+
+  async deleteLoadCollection(
+    id: string,
+    adminPassword: string,
+    _actorUsername?: string
+  ): Promise<void> {
+    const res = await authFetch(`${API_BASE}/financial/load-collections/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Password': adminPassword,
+      },
+      body: JSON.stringify({ password: adminPassword }),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to delete load collection');
+    }
+  },
+
+  async getInstitutionalPdfDocuments(
+    category: InstitutionalPdfCategory,
+    signal?: AbortSignal
+  ): Promise<InstitutionalPdfDocument[]> {
+    const res = await authFetch(
+      `${API_BASE}/institutional/${encodeURIComponent(category)}/documents`,
+      { signal }
+    );
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to fetch archived PDFs');
+    }
+    return res.json();
+  },
+
+  async uploadInstitutionalPdfDocument(
+    category: InstitutionalPdfCategory,
+    payload: {
+      title: string;
+      reference_no?: string;
+      date_issued: string;
+      file: File;
+    }
+  ): Promise<InstitutionalPdfDocument> {
+    const formData = new FormData();
+    formData.append('title', payload.title.trim());
+    if (payload.reference_no && payload.reference_no.trim()) {
+      formData.append('reference_no', payload.reference_no.trim());
+    }
+    formData.append('date', payload.date_issued.trim());
+    formData.append('file', payload.file, payload.file.name);
+
+    const res = await authFetch(
+      `${API_BASE}/institutional/${encodeURIComponent(category)}/documents`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to upload PDF document');
+    }
+    return res.json();
+  },
+
+  async fetchInstitutionalPdfBlob(
+    category: InstitutionalPdfCategory,
+    id: string,
+    download = false,
+    signal?: AbortSignal
+  ): Promise<Blob> {
+    const qs = download ? '?download=1' : '';
+    const res = await authFetch(
+      `${API_BASE}/institutional/${encodeURIComponent(category)}/documents/${encodeURIComponent(id)}/file${qs}`,
+      { signal }
+    );
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to load PDF document');
+    }
+    return res.blob();
+  },
+
+  async deleteInstitutionalPdfDocument(
+    category: InstitutionalPdfCategory,
+    id: string,
+    adminPassword: string
+  ): Promise<void> {
+    const res = await authFetch(
+      `${API_BASE}/institutional/${encodeURIComponent(category)}/documents/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Password': adminPassword,
+        },
+        body: JSON.stringify({ password: adminPassword }),
+      }
+    );
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to delete archived PDF');
+    }
+  },
+
+  async getCalendarEvents(_actorUsername?: string): Promise<CalendarEvent[]> {
+    const res = await authFetch(`${API_BASE}/general/deliverables`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to fetch calendar events');
+    }
+    return res.json();
+  },
+
+  async createCalendarEvent(
+    payload: CalendarEventPayload,
+    _actorUsername?: string
+  ): Promise<CalendarEvent> {
+    const res = await authFetch(`${API_BASE}/general/deliverables`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to create event');
+    }
+    return res.json();
+  },
+
+  async updateCalendarEvent(
+    id: string,
+    payload: CalendarEventPayload,
+    _actorUsername?: string
+  ): Promise<CalendarEvent> {
+    const res = await authFetch(`${API_BASE}/general/deliverables/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to update event');
+    }
+    return res.json();
+  },
+
+  async updateCalendarEventStatus(
+    id: string,
+    status: CalendarEventStatus,
+    occurrenceDate?: string,
+    _actorUsername?: string
+  ): Promise<CalendarEvent> {
+    const res = await authFetch(`${API_BASE}/general/deliverables/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status, resolution_notes }),
+      body: JSON.stringify({
+        status,
+        occurrence_date: occurrenceDate || null,
+      }),
     });
-    if (!res.ok) throw new Error('Failed to update memo status');
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to update event status');
+    }
     return res.json();
   },
 
-  async getTravelSchedules(): Promise<TravelSchedule[]> {
-    const res = await fetch(`${API_BASE}/technical/travels`);
-    if (!res.ok) throw new Error('Failed to fetch travel schedules');
+  async deleteCalendarEvent(
+    id: string,
+    scope: 'single' | 'series' = 'series',
+    date?: string,
+    _actorUsername?: string
+  ): Promise<void> {
+    const params = new URLSearchParams({ scope });
+    if (scope === 'single' && date) params.set('date', date);
+    const res = await authFetch(
+      `${API_BASE}/general/deliverables/${encodeURIComponent(id)}?${params.toString()}`,
+      {
+        method: 'DELETE',
+      }
+    );
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to delete event');
+    }
+  },
+
+  async getAssignedTasks(): Promise<AssignedTask[]> {
+    const res = await authFetch(`${API_BASE}/general/tasks`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to fetch assigned tasks');
+    }
     return res.json();
   },
 
-  async createTravelSchedule(data: {
-    title: string;
-    destination: string;
-    barangay: string;
-    departure_date: string;
-    return_date: string;
-    team_members: string[];
-    purpose: string;
-  }): Promise<TravelSchedule> {
-    const res = await fetch(`${API_BASE}/technical/travels`, {
+  async getMyAssignedTasks(): Promise<AssignedTask[]> {
+    const res = await authFetch(`${API_BASE}/general/tasks/mine`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to fetch my assigned tasks');
+    }
+    return res.json();
+  },
+
+  async createAssignedTask(payload: CreateAssignedTaskPayload): Promise<AssignedTask> {
+    const res = await authFetch(`${API_BASE}/general/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error('Failed to create travel schedule');
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to assign task');
+    }
     return res.json();
   },
 
-  async getBarangayVisits(): Promise<BarangayVisit[]> {
-    const res = await fetch(`${API_BASE}/technical/barangay-visits`);
-    if (!res.ok) throw new Error('Failed to fetch barangay visits');
-    return res.json();
-  },
-
-  async createBarangayVisit(data: {
-    barangay: string;
-    municipality: string;
-    coordinator: string;
-    purpose: string;
-    mco_count_visited: number;
-    key_findings: string;
-  }): Promise<BarangayVisit> {
-    const res = await fetch(`${API_BASE}/technical/barangay-visits`, {
-      method: 'POST',
+  async updateAssignedTask(id: string, payload: UpdateAssignedTaskPayload): Promise<AssignedTask> {
+    const res = await authFetch(`${API_BASE}/general/tasks/${encodeURIComponent(id)}`, {
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error('Failed to create barangay visit');
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to update task');
+    }
     return res.json();
   },
 
-  async getMcoAccounts(): Promise<McoAccount[]> {
-    const res = await fetch(`${API_BASE}/technical/accounts`);
-    if (!res.ok) throw new Error('Failed to fetch MCO accounts');
-    return res.json();
-  },
-
-  async toggleAccountTag(id: string, status: 'Active' | 'Dormant'): Promise<McoAccount> {
-    const res = await fetch(`${API_BASE}/technical/accounts/${id}/tag`, {
+  async updateAssignedTaskStatus(
+    id: string,
+    payload: UpdateAssignedTaskStatusPayload
+  ): Promise<AssignedTask> {
+    const res = await authFetch(`${API_BASE}/general/tasks/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error('Failed to update account tag');
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to update task status');
+    }
     return res.json();
   },
 
-  async getFinancialReports(): Promise<FinancialReport> {
-    const res = await fetch(`${API_BASE}/financial/reports`);
-    if (!res.ok) throw new Error('Failed to fetch financial reports');
+  async updateAssignedTaskRemarks(id: string, personnel_remarks: string): Promise<AssignedTask> {
+    const res = await authFetch(`${API_BASE}/general/tasks/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personnel_remarks }),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to save remarks');
+    }
     return res.json();
   },
 
-  async getCollectionEfficiency(): Promise<CollectionEfficiencyData> {
-    const res = await fetch(`${API_BASE}/financial/collection-efficiency`);
-    if (!res.ok) throw new Error('Failed to fetch collection efficiency');
+  async deleteAssignedTask(id: string): Promise<void> {
+    const res = await authFetch(`${API_BASE}/general/tasks/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to delete task');
+    }
+  },
+
+  async getAccountStatus(
+    period?: string | null,
+    _actorUsername?: string
+  ): Promise<AccountStatusStoreResponse> {
+    const qs = period ? `?period=${encodeURIComponent(period)}` : '';
+    const res = await authFetch(`${API_BASE}/account-status${qs}`);
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to fetch account status records');
+    }
     return res.json();
   },
 
-  async getInstitutionalAll(): Promise<{
-    committee_members: CommitteeMember[];
-    coordinators: SbuCoordinator[];
-    documents: InstitutionalDoc[];
-  }> {
-    const res = await fetch(`${API_BASE}/institutional/all`);
-    if (!res.ok) throw new Error('Failed to fetch institutional data');
+  async parseAccountStatusWorkbook(
+    file: File,
+    _actorUsername?: string
+  ): Promise<AccountStatusParsePreview> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+
+    const res = await authFetch(`${API_BASE}/account-status/parse`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to parse Excel workbook');
+    }
     return res.json();
   },
 
-  async getProjects(): Promise<Project[]> {
-    const res = await fetch(`${API_BASE}/general/projects`);
-    if (!res.ok) throw new Error('Failed to fetch projects');
-    return res.json();
-  },
-
-  async createProject(data: {
-    name: string;
-    location: string;
-    capacity_kwp: number;
-    date_implemented: string;
-    batch: string;
-    status: string;
-  }): Promise<Project> {
-    const res = await fetch(`${API_BASE}/general/projects`, {
+  async importAccountStatusRows(
+    payload: AccountStatusImportPayload,
+    _actorUsername?: string
+  ): Promise<AccountStatusImportResponse> {
+    const res = await authFetch(`${API_BASE}/account-status/import`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error('Failed to create project');
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to import account status rows');
+    }
+    return res.json();
+  },
+
+  async updateAccountStatus(
+    period: string,
+    userCode: string,
+    payload: UpdateAccountStatusPayload,
+    _actorUsername?: string
+  ): Promise<UpdateAccountStatusResponse> {
+    const res = await authFetch(
+      `${API_BASE}/account-status/${encodeURIComponent(period)}/${encodeURIComponent(userCode)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    );
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to update account status');
+    }
+    return res.json();
+  },
+
+  async deleteAccountStatusSnapshot(
+    period: string,
+    _actorUsername?: string,
+    adminPassword?: string
+  ): Promise<AccountStatusDeleteResponse> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (adminPassword) headers['X-Admin-Password'] = adminPassword;
+    const res = await authFetch(`${API_BASE}/account-status/${encodeURIComponent(period)}`, {
+      method: 'DELETE',
+      headers,
+      body: JSON.stringify({ password: adminPassword ?? '' }),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || errBody.error || 'Failed to delete monthly snapshot');
+    }
     return res.json();
   },
 };

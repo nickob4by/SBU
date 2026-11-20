@@ -5,22 +5,29 @@ import {
   Plus,
   Search,
   Filter,
-  Edit2,
+  Pencil,
   Trash2,
   Loader2,
-  FileText,
-  AlertTriangle,
   Building,
-  CheckCircle2,
 } from 'lucide-react';
+import { IconBox } from '../../components/common/IconBox';
+import {
+  TABLE_FRAME_CLASS,
+  TableThead,
+  TABLE_BODY_CLASS,
+  getTableCellClass,
+  getTableRowClass,
+} from '../../components/common/TableContainer';
 import { ProjectBatch, BarangayItem } from '../../types/auth';
 import { ServiceMemo } from '../../types/serviceMemo';
+import { BarangayVisit } from '../../types/barangayVisit';
 import { AddProjectBatchModal } from '../../components/admin/AddProjectBatchModal';
 import { EditProjectBatchModal } from '../../components/admin/EditProjectBatchModal';
 import { AddBarangayModal } from '../../components/admin/AddBarangayModal';
 import { EditBarangayModal } from '../../components/admin/EditBarangayModal';
 import { useConfirm, useNotification } from '../../context/NotificationContext';
 import { API_BASE } from '../../config/apiConfig';
+import { authFetch } from '../../utils/authToken';
 
 export const AdminBatchesBarangaysView: React.FC = () => {
   const { confirm, alert } = useConfirm();
@@ -31,6 +38,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
   const [batchesList, setBatchesList] = useState<ProjectBatch[]>([]);
   const [barangaysList, setBarangaysList] = useState<BarangayItem[]>([]);
   const [memos, setMemos] = useState<ServiceMemo[]>([]);
+  const [visits, setVisits] = useState<BarangayVisit[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Search & Filter
@@ -47,10 +55,11 @@ export const AdminBatchesBarangaysView: React.FC = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [resBatches, resBgys, resMemos] = await Promise.all([
-        fetch(`${API_BASE}/api/admin/project-batches`),
-        fetch(`${API_BASE}/api/admin/barangays`),
-        fetch(`${API_BASE}/api/technical/memos`),
+      const [resBatches, resBgys, resMemos, resVisits] = await Promise.all([
+        authFetch(`${API_BASE}/api/admin/project-batches`),
+        authFetch(`${API_BASE}/api/admin/barangays`),
+        authFetch(`${API_BASE}/api/technical/memos`),
+        authFetch(`${API_BASE}/api/technical/barangay-visits`),
       ]);
 
       if (resBatches.ok && resBgys.ok) {
@@ -62,6 +71,10 @@ export const AdminBatchesBarangaysView: React.FC = () => {
       if (resMemos.ok) {
         const memosData = await resMemos.json();
         setMemos(memosData);
+      }
+      if (resVisits.ok) {
+        const visitsData = await resVisits.json();
+        setVisits(visitsData);
       }
     } catch (err) {
       console.error('Error fetching batches and barangays:', err);
@@ -131,7 +144,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE}/api/admin/project-batches/${batch.id}`, {
+      const res = await authFetch(`${API_BASE}/api/admin/project-batches/${batch.id}`, {
         method: 'DELETE',
       });
 
@@ -149,12 +162,16 @@ export const AdminBatchesBarangaysView: React.FC = () => {
 
   // Handler: Delete Barangay
   const handleDeleteBarangay = async (bgy: BarangayItem) => {
-    // Check if referenced by active service memos
+    // Check if referenced by active service memos or barangay visit logs
     const memoCount = memos.filter((m) => m.barangays.includes(bgy.name)).length;
-    if (memoCount > 0) {
+    const visitCount = visits.filter((v) => v.barangay === bgy.name).length;
+    if (memoCount > 0 || visitCount > 0) {
+      const refs: string[] = [];
+      if (memoCount > 0) refs.push(`${memoCount} active service memo ticket(s)`);
+      if (visitCount > 0) refs.push(`${visitCount} barangay visit log(s)`);
       await alert({
         title: 'Cannot Delete Barangay / Site',
-        message: `The barangay/site "${bgy.name}" is currently referenced by ${memoCount} active service memo ticket(s). Please reassign or resolve those tickets before deleting this location.`,
+        message: `The barangay/site "${bgy.name}" is currently referenced by ${refs.join(' and ')}. Please reassign or remove those records before deleting this location.`,
         variant: 'danger',
       });
       return;
@@ -170,7 +187,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE}/api/admin/barangays/${bgy.id}`, {
+      const res = await authFetch(`${API_BASE}/api/admin/barangays/${bgy.id}`, {
         method: 'DELETE',
       });
 
@@ -200,7 +217,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Layers size={15} />
+            <Layers className="w-4 h-4" strokeWidth={1.85} />
             <span>Project Batches</span>
             <span
               className={`px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
@@ -222,7 +239,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <MapPin size={15} />
+            <MapPin className="w-4 h-4" strokeWidth={1.85} />
             <span>Barangays & Sites</span>
             <span
               className={`px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
@@ -243,35 +260,39 @@ export const AdminBatchesBarangaysView: React.FC = () => {
 
       {loading ? (
         <div className="p-12 flex flex-col items-center justify-center text-slate-400 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
-          <Loader2 size={28} className="animate-spin text-teal-600 mb-2" />
+          <Loader2 className="w-5 h-5 animate-spin text-teal-600 mb-2" strokeWidth={1.85} />
           <p className="text-xs font-medium">Loading batches and barangay records...</p>
         </div>
       ) : activeTab === 'batches' ? (
         /* ================= 1. PROJECT BATCHES PANEL ================= */
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden space-y-0">
+        <div className={`${TABLE_FRAME_CLASS} shadow-xs space-y-0`}>
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Layers size={18} className="text-teal-600 dark:text-teal-400" />
-                  Project Batches
-                </h2>
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md font-mono tabular-nums">
-                  {batchesList.length} Batches
-                </span>
+            <div className="flex items-start gap-3">
+              <IconBox variant="teal">
+                <Layers className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              </IconBox>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                    Project Batches
+                  </h2>
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md font-mono tabular-nums">
+                    {batchesList.length} Batches
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Funding windows and electrification implementation batches used in service memos and project tracking.
+                </p>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Funding windows and electrification implementation batches used in service memos and project tracking.
-              </p>
             </div>
 
             <button
               type="button"
               onClick={() => setIsAddBatchOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-sm transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-sm transition-[transform,opacity,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer"
             >
-              <Plus size={15} />
+              <Plus className="w-4 h-4" strokeWidth={1.85} />
               <span>Add Batch</span>
             </button>
           </div>
@@ -279,7 +300,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
           {/* Search bar */}
           <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between gap-3">
             <div className="relative w-full sm:w-80">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
               <input
                 type="text"
                 value={batchSearch}
@@ -295,16 +316,16 @@ export const AdminBatchesBarangaysView: React.FC = () => {
 
           {/* Table */}
           <div className="max-h-[520px] overflow-y-auto overflow-x-auto scrollbar-thin">
-            <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead className="sticky top-0 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs z-10 shadow-xs border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium text-xs">
+            <table className="w-full text-left text-xs">
+              <TableThead>
                 <tr>
                   <th className="py-2.5 px-4">Batch Name</th>
                   <th className="py-2.5 px-4">Description</th>
                   <th className="py-2.5 px-4 text-center">Associated Memos</th>
                   <th className="py-2.5 px-4 text-right">Actions</th>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              </TableThead>
+              <tbody className={TABLE_BODY_CLASS}>
                 {filteredBatches.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-10 text-center text-slate-400">
@@ -314,15 +335,16 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                 ) : (
                   filteredBatches.map((batch) => {
                     const memoCount = memos.filter((m) => m.project_batch === batch.name).length;
+                    const cellClass = getTableCellClass({ selected: false });
                     return (
-                      <tr key={batch.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-white">
+                      <tr key={batch.id} className={getTableRowClass(false)}>
+                        <td className={`py-2.5 px-4 font-semibold text-slate-900 dark:text-white ${cellClass}`}>
                           {batch.name}
                         </td>
-                        <td className="py-2.5 px-4 text-slate-500 dark:text-slate-400">
+                        <td className={`py-2.5 px-4 text-slate-500 dark:text-slate-400 ${cellClass}`}>
                           {batch.description || '—'}
                         </td>
-                        <td className="py-2.5 px-4 text-center">
+                        <td className={`py-2.5 px-4 text-center ${cellClass}`}>
                           <span
                             className={`px-2 py-0.5 rounded-md text-[11px] font-medium font-mono tabular-nums ${
                               memoCount > 0
@@ -333,7 +355,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                             {memoCount} memo{memoCount === 1 ? '' : 's'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-4 text-right">
+                        <td className={`py-2.5 px-4 text-right ${cellClass}`}>
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
@@ -341,7 +363,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                               className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                               title="Rename Project Batch"
                             >
-                              <Edit2 size={14} />
+                              <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
                             </button>
                             <button
                               type="button"
@@ -353,7 +375,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                                   : 'Delete Project Batch'
                               }
                             >
-                              <Trash2 size={14} />
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
                             </button>
                           </div>
                         </td>
@@ -377,30 +399,34 @@ export const AdminBatchesBarangaysView: React.FC = () => {
         </div>
       ) : (
         /* ================= 2. BARANGAYS & SITES PANEL ================= */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden space-y-0">
+        <div className={`${TABLE_FRAME_CLASS} shadow-2xs space-y-0`}>
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <MapPin size={18} className="text-teal-600 dark:text-teal-400" />
-                  Barangays & Service Sites
-                </h2>
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full font-mono">
-                  {barangaysList.length} Locations
-                </span>
+            <div className="flex items-start gap-3">
+              <IconBox variant="teal">
+                <MapPin className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              </IconBox>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                    Barangays & Service Sites
+                  </h2>
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full font-mono">
+                    {barangaysList.length} Locations
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Covered barangays, sitios, and off-grid load centers across Davao del Sur and Davao Occidental.
+                </p>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Covered barangays, sitios, and off-grid load centers across Davao del Sur and Davao Occidental.
-              </p>
             </div>
 
             <button
               type="button"
               onClick={() => setIsAddBgyOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-sm transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs shadow-sm transition-[transform,opacity,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer"
             >
-              <Plus size={15} />
+              <Plus className="w-4 h-4" strokeWidth={1.85} />
               <span>Add Barangay / Site</span>
             </button>
           </div>
@@ -409,7 +435,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
           <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 w-full sm:w-auto flex-1">
               <div className="relative w-full sm:w-80">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
                 <input
                   type="text"
                   value={bgySearch}
@@ -420,7 +446,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <Filter size={13} className="text-slate-400" />
+                <Filter className="w-3.5 h-3.5 text-slate-400" strokeWidth={2} />
                 <select
                   value={selectedMuniFilter}
                   onChange={(e) => setSelectedMuniFilter(e.target.value)}
@@ -446,16 +472,16 @@ export const AdminBatchesBarangaysView: React.FC = () => {
 
           {/* Table */}
           <div className="max-h-[520px] overflow-y-auto overflow-x-auto scrollbar-thin">
-            <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead className="sticky top-0 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs z-10 shadow-xs border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-medium text-xs">
+            <table className="w-full text-left text-xs">
+              <TableThead>
                 <tr>
                   <th className="py-2.5 px-4">Barangay / Site Name</th>
                   <th className="py-2.5 px-4">Municipality / Area Cluster</th>
                   <th className="py-2.5 px-4 text-center">Associated Memos</th>
                   <th className="py-2.5 px-4 text-right">Actions</th>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              </TableThead>
+              <tbody className={TABLE_BODY_CLASS}>
                 {filteredBarangays.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-10 text-center text-slate-400">
@@ -465,18 +491,19 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                 ) : (
                   filteredBarangays.map((bgy) => {
                     const memoCount = memos.filter((m) => m.barangays.includes(bgy.name)).length;
+                    const cellClass = getTableCellClass({ selected: false });
                     return (
-                      <tr key={bgy.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-white">
+                      <tr key={bgy.id} className={getTableRowClass(false)}>
+                        <td className={`py-2.5 px-4 font-semibold text-slate-900 dark:text-white ${cellClass}`}>
                           {bgy.name}
                         </td>
-                        <td className="py-2.5 px-4">
+                        <td className={`py-2.5 px-4 ${cellClass}`}>
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                            <Building size={10} className="text-teal-600 dark:text-teal-400" />
+                            <Building className="w-3 h-3 text-slate-400 dark:text-slate-500" strokeWidth={2} />
                             {bgy.municipality || 'General / Off-Grid'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-4 text-center">
+                        <td className={`py-2.5 px-4 text-center ${cellClass}`}>
                           <span
                             className={`px-2 py-0.5 rounded-md text-[11px] font-medium font-mono tabular-nums ${
                               memoCount > 0
@@ -487,7 +514,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                             {memoCount} memo{memoCount === 1 ? '' : 's'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-4 text-right">
+                        <td className={`py-2.5 px-4 text-right ${cellClass}`}>
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
@@ -495,7 +522,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                               className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                               title="Rename Barangay / Site"
                             >
-                              <Edit2 size={14} />
+                              <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
                             </button>
                             <button
                               type="button"
@@ -507,7 +534,7 @@ export const AdminBatchesBarangaysView: React.FC = () => {
                                   : 'Delete Barangay / Site'
                               }
                             >
-                              <Trash2 size={14} />
+                              <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
                             </button>
                           </div>
                         </td>

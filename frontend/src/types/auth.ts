@@ -3,10 +3,12 @@ export interface PersonnelAccount {
   name: string;
   username: string;
   password?: string;
+  has_password?: boolean;
   personnel_type: string;
   contact: string;
   allowed_subtabs: string[];
   is_admin: boolean;
+  is_secretary?: boolean;
   is_active: boolean;
   created_at: string;
 }
@@ -76,7 +78,7 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
       {
         id: 'tech-alerts',
         name: 'Overview & Alerts',
-        shortLabel: 'Overview & Alerts',
+        shortLabel: 'Alerts',
         description: 'Interactive counter cards and high-priority field advisories.',
         moduleKey: 'technical',
       },
@@ -95,10 +97,17 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
         moduleKey: 'technical',
       },
       {
+        id: 'tech-movements',
+        name: 'Unit Movement and Deployment',
+        shortLabel: 'Movements',
+        description: 'Track solar unit installations, pull-outs, replacements, transfers, relocations, and repairs.',
+        moduleKey: 'technical',
+      },
+      {
         id: 'tech-travels',
-        name: 'Schedule of Travels',
-        shortLabel: 'Travel Schedules',
-        description: 'Field engineer itineraries and destination dispatch plans.',
+        name: 'Field Travel Scheduling',
+        shortLabel: 'Field Travels',
+        description: 'Field travel schedules, multi-barangay daily itineraries, and Gantt timeline.',
         moduleKey: 'technical',
       },
       {
@@ -120,7 +129,7 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
   {
     key: 'financial',
     name: 'Financial Reports & Revenue',
-    description: 'Cash flows, revenue summaries, and collection efficiency.',
+    description: 'Financial statements, revenue summaries, and daily load collections.',
     badge: 'Financial',
     subtabs: [
       {
@@ -131,10 +140,10 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
         moduleKey: 'financial',
       },
       {
-        id: 'fin-efficiency',
-        name: 'Collection Efficiency',
-        shortLabel: 'Collection Efficiency',
-        description: '12-month billing vs collection analytics and targets.',
+        id: 'fin-load-collection',
+        name: 'Daily Load Collection',
+        shortLabel: 'Daily Load Collection',
+        description: 'Daily prepaid load, user card, and loan payment collections per barangay.',
         moduleKey: 'financial',
       },
     ],
@@ -160,6 +169,20 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
         moduleKey: 'institutional',
       },
       {
+        id: 'inst-highlights',
+        name: 'Highlights & Milestones',
+        shortLabel: 'Highlights',
+        description: 'Key institutional milestones and executive highlights archive.',
+        moduleKey: 'institutional',
+      },
+      {
+        id: 'inst-minutes',
+        name: 'Minutes of the Meeting',
+        shortLabel: 'Meeting Minutes',
+        description: 'Official committee meeting minutes and proceedings.',
+        moduleKey: 'institutional',
+      },
+      {
         id: 'inst-policies',
         name: 'Operating Policies & Manuals',
         shortLabel: 'Policies & Manuals',
@@ -173,12 +196,19 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
         description: 'Enacted governance policies and official committee minutes.',
         moduleKey: 'institutional',
       },
+      {
+        id: 'inst-nea',
+        name: 'NEA Approvals',
+        shortLabel: 'NEA Approvals',
+        description: 'NEA regulatory approvals, compliance filings, and subsidies.',
+        moduleKey: 'institutional',
+      },
     ],
   },
   {
     key: 'requests',
     name: 'Requests & Approvals',
-    description: 'Travel allowances and mobile prepaid load refund liquidations.',
+    description: 'Travel allowance disbursements and approvals.',
     badge: 'Requests',
     subtabs: [
       {
@@ -188,26 +218,26 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
         description: 'Field trip allowance disbursements and approvals.',
         moduleKey: 'requests',
       },
-      {
-        id: 'req-load-refunds',
-        name: 'Load Refund Liquidations',
-        shortLabel: 'Load Refunds',
-        description: 'Communication prepaid load reimbursements.',
-        moduleKey: 'requests',
-      },
     ],
   },
   {
     key: 'general',
-    name: 'General Projects & Rollouts',
-    description: 'Solar microgrids, battery installations, and mini-grid projects.',
-    badge: 'Projects',
+    name: 'General Operations',
+    description: 'Shared SBU event calendar and Secretary-managed personnel task assignments.',
+    badge: 'General',
     subtabs: [
       {
-        id: 'gen-projects',
-        name: 'Active Project List',
-        shortLabel: 'All Projects',
-        description: 'Master list of solar infrastructure installations and batches.',
+        id: 'general-calendar',
+        name: 'Calendar',
+        shortLabel: 'Calendar',
+        description: 'Shared SBU event calendar and Secretary-managed personnel task assignments.',
+        moduleKey: 'general',
+      },
+      {
+        id: 'general-my-tasks',
+        name: 'My Assigned Tasks',
+        shortLabel: 'My Tasks',
+        description: 'Personal action items and deliverables assigned to you by the SBU Secretary.',
         moduleKey: 'general',
       },
     ],
@@ -239,8 +269,52 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
         description: 'Configure electrification project batches and covered barangays / load center sites.',
         moduleKey: 'admin',
       },
+      {
+        id: 'admin-allowance-rates',
+        name: 'Travel Allowance Rates',
+        shortLabel: 'Allowance Rates',
+        description: 'Configure base daily travel allowance rates, overnight multipliers, and location tiers.',
+        moduleKey: 'admin',
+      },
     ],
   },
 ];
 
 export const ALL_SUBTAB_IDS = SYSTEM_MODULES.flatMap((m) => m.subtabs.map((s) => s.id));
+
+export const ACTION_PERMISSION_FLAGS = [
+  'tech-movements-edit',
+  'tech-barangay-edit',
+  'tech-tagging-edit',
+  'fin-load-collection-edit',
+  'req-travel-allowance-approve',
+  'general-calendar-edit',
+  'general-calendar-secretary',
+] as const;
+
+export function canEditCalendar(user?: PersonnelAccount | null): boolean {
+  if (!user) return false;
+  if (user.is_admin) return true;
+  return (
+    Array.isArray(user.allowed_subtabs) &&
+    (user.allowed_subtabs.includes('general-calendar-edit') ||
+      user.allowed_subtabs.includes('general-deliverables-edit'))
+  );
+}
+
+export function isCalendarSecretary(user?: PersonnelAccount | null): boolean {
+  if (!user) return false;
+  if (user.is_admin || user.is_secretary) return true;
+  return (
+    Array.isArray(user.allowed_subtabs) &&
+    user.allowed_subtabs.includes('general-calendar-secretary')
+  );
+}
+
+const SUBTAB_LABEL_MAP: Record<string, string> = Object.fromEntries(
+  SYSTEM_MODULES.flatMap((m) => m.subtabs.map((s) => [s.id, s.shortLabel]))
+);
+
+export function getSubtabLabel(subtabId: string): string {
+  return SUBTAB_LABEL_MAP[subtabId] || subtabId;
+}

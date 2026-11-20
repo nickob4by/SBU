@@ -1,8 +1,26 @@
-import React, { useState } from 'react';
-import { User, Lock, Eye, EyeOff, Loader2, Sparkles, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  User,
+  Lock,
+  Eye,
+  EyeOff,
+  Loader2,
+  AlertCircle,
+  Sun,
+  Moon,
+  ShieldCheck,
+  ArrowRight,
+} from 'lucide-react';
 import { PersonnelAccount } from '../types/auth';
 import { ForgotPasswordModal } from '../components/auth/ForgotPasswordModal';
+import { SolarBackdrop } from '../components/common/SolarBackdrop';
+import { useTheme } from '../context/ThemeContext';
 import { API_BASE } from '../config/apiConfig';
+
+// The conditional import keeps credential data and shortcut helpers out of production chunks.
+const DevelopmentQuickLogin = import.meta.env.DEV
+  ? React.lazy(() => import('../dev/QuickLogin.dev'))
+  : null;
 
 interface LoginPageProps {
   onLoginSuccess: (user: PersonnelAccount, token: string, rememberMe: boolean) => void;
@@ -15,125 +33,66 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
   const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [engineStatus, setEngineStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const { theme, toggleTheme } = useTheme();
+
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_BASE}/api/health`, { signal: controller.signal })
+      .then((res) => setEngineStatus(res.ok ? 'online' : 'offline'))
+      .catch(() => {
+        if (!controller.signal.aborted) setEngineStatus('offline');
+      });
+    return () => controller.abort();
+  }, []);
 
   const executeLogin = async (targetUser: string, targetPass: string) => {
-    if (!targetUser.trim() || !targetPass.trim()) {
-      setError('Please enter both username and password.');
+    const cleanUser = targetUser.trim();
+    const cleanPass = targetPass.trim();
+
+    if (!cleanUser || !cleanPass) {
+      const nextFieldErrors: { username?: string; password?: string } = {};
+      if (!cleanUser) nextFieldErrors.username = 'Please enter your username.';
+      if (!cleanPass) nextFieldErrors.password = 'Please enter your password.';
+      setFieldErrors(nextFieldErrors);
+      setError('Please enter both your username and password before signing in.');
+      if (!cleanUser) usernameRef.current?.focus();
+      else passwordRef.current?.focus();
       return;
     }
 
+    setFieldErrors({});
     setLoading(true);
     setError(null);
-
-    // Fallback dictionary for Cloudflare Pages static preview when remote backend is offline
-    const demoAccounts: Record<string, { pass: string; user: PersonnelAccount }> = {
-      admin: {
-        pass: 'admin123',
-        user: {
-          id: 'PERS-001',
-          name: 'DASURECO SBU Administrator',
-          username: 'admin',
-          personnel_type: 'System Administrator',
-          contact: '+63 917 554 9901',
-          allowed_subtabs: [
-            'overview',
-            'tech-alerts',
-            'tech-memos',
-            'tech-my-memos',
-            'tech-travels',
-            'tech-barangay',
-            'tech-ledger',
-            'fin-comparative',
-            'fin-efficiency',
-            'inst-compliance',
-            'inst-coordinators',
-            'req-travel-advance',
-            'req-load-allowance',
-            'req-travel-allowance',
-            'gen-history',
-            'gen-gallery',
-            'admin-batches-barangays',
-            'admin-personnel',
-          ],
-          is_admin: true,
-          is_active: true,
-          created_at: '2026-01-01',
-        },
-      },
-      'engr.delacruz': {
-        pass: 'pass123',
-        user: {
-          id: 'PERS-002',
-          name: 'Engr. Jerry Dela Cruz',
-          username: 'engr.delacruz',
-          personnel_type: 'Lead Engineer',
-          contact: '+63 919 443 8900',
-          allowed_subtabs: ['overview', 'tech-alerts', 'tech-my-memos', 'tech-memos', 'tech-travels', 'req-travel-allowance'],
-          is_admin: false,
-          is_active: true,
-          created_at: '2026-02-15',
-        },
-      },
-      'tech.santos': {
-        pass: 'pass123',
-        user: {
-          id: 'PERS-003',
-          name: 'Reynaldo Santos',
-          username: 'tech.santos',
-          personnel_type: 'Solar Field Technician',
-          contact: '+63 928 331 4455',
-          allowed_subtabs: ['tech-my-memos', 'tech-barangay'],
-          is_admin: false,
-          is_active: true,
-          created_at: '2026-03-10',
-        },
-      },
-      'menba.lead': {
-        pass: 'pass123',
-        user: {
-          id: 'PERS-004',
-          name: 'Eduardo Morales',
-          username: 'menba.lead',
-          personnel_type: 'MENBA Service Provider (Contractor Lead)',
-          contact: '+63 945 882 1029',
-          allowed_subtabs: ['tech-my-memos'],
-          is_admin: false,
-          is_active: true,
-          created_at: '2026-04-05',
-        },
-      },
-    };
 
     try {
       const response = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: targetUser.trim(),
-          password: targetPass.trim(),
+          username: cleanUser,
+          password: cleanPass,
         }),
       });
 
       if (!response.ok) {
-        const demo = demoAccounts[targetUser.trim().toLowerCase()];
-        if (demo && demo.pass === targetPass.trim()) {
-          onLoginSuccess(demo.user, 'demo-token-' + Date.now(), rememberMe);
-          return;
-        }
         const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.error || 'Invalid credentials or inactive account.');
+        throw new Error(errorData?.error || errorData?.message || 'Invalid credentials or inactive account.');
       }
 
       const data = await response.json();
       onLoginSuccess(data.user, data.token, rememberMe);
-    } catch (err: any) {
-      const demo = demoAccounts[targetUser.trim().toLowerCase()];
-      if (demo && demo.pass === targetPass.trim()) {
-        onLoginSuccess(demo.user, 'demo-token-' + Date.now(), rememberMe);
-        return;
-      }
-      setError(err.message || 'Login failed. Please check your credentials.');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Login failed. Please verify the backend server is reachable and check your credentials.';
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -144,176 +103,326 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     await executeLogin(username, password);
   };
 
-  const handleQuickLogin = async (user: string, pass: string) => {
-    setUsername(user);
-    setPassword(pass);
-    await executeLogin(user, pass);
-  };
+  const currentYear = new Date().getFullYear();
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#2471b6] via-[#155492] to-[#0c3563] select-none p-4">
-      {/* Atmospheric blurred ambient light spheres complementing DASURECO logo */}
-      <div className="absolute top-1/4 left-1/3 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-sky-300/25 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/3 translate-x-1/3 translate-y-1/3 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 right-1/4 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl pointer-events-none" />
+    <div className="min-h-viewport bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased selection:bg-dasureco-gold selection:text-slate-900 flex flex-col justify-between relative isolate overflow-x-clip transition-colors">
+      {/* Uniform Decorative Solar & Grid Background */}
+      <SolarBackdrop />
 
-      {/* Main Login Card - faithful to reference mockup layout */}
-      <div className="relative z-10 w-full max-w-sm sm:max-w-md mx-auto flex flex-col items-center">
-        {/* Circular Emblem with DASURECO Logo */}
-        <div className="relative mb-6">
-          <div className="w-24 h-24 rounded-full bg-[#0d3c73]/80 border-2 border-white/80 p-2 shadow-2xl backdrop-blur-md flex items-center justify-center ring-4 ring-white/10 group transition-transform duration-300 hover:scale-105">
-            <img
-              src="/dasureco-sbu-logo.png"
-              alt="DASURECO SBU"
-              className="w-full h-full object-contain filter drop-shadow"
-            />
-          </div>
-          {/* Subtle amber accent sparkle dot */}
-          <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-500 border-2 border-white flex items-center justify-center text-white shadow-md">
-            <Sparkles size={12} />
-          </div>
-        </div>
-
-        {/* Title: DASURECO SBU LOGIN in clean uppercase tracked font */}
-        <h1 className="text-white font-light text-xl sm:text-2xl tracking-[0.25em] uppercase text-center mb-10 drop-shadow-sm">
-          DASURECO SBU LOGIN
-        </h1>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="w-full space-y-7">
-          {error && (
-            <div className="p-3.5 rounded-lg bg-rose-500/20 border border-rose-400/50 backdrop-blur-md text-white text-xs flex items-center gap-2.5 animate-shake">
-              <AlertCircle size={16} className="text-rose-300 shrink-0" />
-              <span>{error}</span>
-            </div>
+      {/* Top Bar Theme Toggle */}
+      <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 flex justify-end">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+          title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/85 hover:bg-white dark:bg-slate-900/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 shadow-xs backdrop-blur-md transition-colors text-xs font-medium cursor-pointer"
+        >
+          {theme === 'dark' ? (
+            <>
+              <Sun className="w-3.5 h-3.5 text-amber-400" strokeWidth={2} />
+              <span>Light Mode</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-3.5 h-3.5 text-dasureco-teal" strokeWidth={2} />
+              <span>Dark Mode</span>
+            </>
           )}
-
-          {/* Username Input - Pure Underline Style */}
-          <div className="relative border-b border-white/60 focus-within:border-white transition-colors pb-1">
-            <div className="absolute left-0 bottom-3 text-white/80">
-              <User size={18} />
-            </div>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username"
-              autoComplete="username"
-              className="w-full bg-transparent pl-8 pr-3 py-2 text-white placeholder-white/70 text-sm focus:outline-none tracking-wide"
-            />
-          </div>
-
-          {/* Password Input - Pure Underline Style */}
-          <div className="relative border-b border-white/60 focus-within:border-white transition-colors pb-1">
-            <div className="absolute left-0 bottom-3 text-white/80">
-              <Lock size={18} />
-            </div>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              autoComplete="current-password"
-              className="w-full bg-transparent pl-8 pr-10 py-2 text-white placeholder-white/70 text-sm focus:outline-none tracking-wide"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-1 bottom-3 text-white/70 hover:text-white transition-colors"
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-
-          {/* Options Row: Remember Me & Forgot Password */}
-          <div className="flex items-center justify-between text-xs text-white/90 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none group">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded bg-transparent border-white/60 text-teal-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
-              />
-              <span className="group-hover:text-white transition-colors">Remember me</span>
-            </label>
-
-            <button
-              type="button"
-              onClick={() => setIsForgotOpen(true)}
-              className="italic hover:text-amber-300 transition-colors cursor-pointer"
-            >
-              Forgot Password?
-            </button>
-          </div>
-
-          {/* Full-width Bold LOGIN Button matching reference image */}
-          <div className="pt-4">
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 bg-[#0b3366] hover:bg-[#07244a] text-white font-bold tracking-[0.2em] text-sm uppercase transition-all duration-200 shadow-xl active:scale-[0.99] flex items-center justify-center gap-2 border border-white/20 disabled:opacity-70 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={16} className="animate-spin text-white" />
-                  <span>AUTHENTICATING...</span>
-                </>
-              ) : (
-                'LOGIN'
-              )}
-            </button>
-          </div>
-        </form>
-
-        {/* Discreet Quick Demo Login Chips (for testing and verification) */}
-        <div className="mt-10 pt-6 border-t border-white/10 w-full flex flex-col items-center">
-          <span className="text-[11px] font-medium uppercase tracking-widest text-white/50 mb-3">
-            Quick 1-Click Demo Accounts
-          </span>
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickLogin('admin', 'admin123')}
-              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-mono transition-all border border-white/20 cursor-pointer flex items-center gap-1.5 shadow-sm"
-              title="Username: admin | Password: admin123"
-            >
-              <span className="font-bold text-amber-300">Admin</span>
-              <span className="text-[10px] text-white/60">(admin / admin123)</span>
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickLogin('engr.delacruz', 'pass123')}
-              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-mono transition-all border border-white/20 cursor-pointer flex items-center gap-1.5 shadow-sm"
-              title="Username: engr.delacruz | Password: pass123"
-            >
-              <span className="font-bold text-teal-300">Engineer</span>
-              <span className="text-[10px] text-white/60">(pass123)</span>
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickLogin('tech.santos', 'pass123')}
-              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-mono transition-all border border-white/20 cursor-pointer flex items-center gap-1.5 shadow-sm"
-              title="Username: tech.santos | Password: pass123"
-            >
-              <span className="font-bold text-sky-300">Tech</span>
-              <span className="text-[10px] text-white/60">(pass123)</span>
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickLogin('menba.lead', 'pass123')}
-              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-mono transition-all border border-white/20 cursor-pointer flex items-center gap-1.5 shadow-sm"
-              title="Username: menba.lead | Password: pass123"
-            >
-              <span className="font-bold text-amber-200">MENBA Lead</span>
-              <span className="text-[10px] text-white/60">(pass123)</span>
-            </button>
-          </div>
-        </div>
+        </button>
       </div>
+
+      {/* Main Centered Container */}
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-4 sm:py-6 sm:px-6 lg:px-8">
+        <div className="w-full max-w-5xl bg-white dark:bg-slate-900/95 rounded-3xl shadow-[0_20px_45px_-15px_rgba(0,78,100,0.14)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] border border-slate-200/80 dark:border-slate-800/90 backdrop-blur-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-colors">
+          {/* Left Branding Panel (Split-Screen on Desktop, Top Banner on Mobile) */}
+          <section className="lg:col-span-5 bg-gradient-to-br from-dasureco-teal via-dasureco-teal-dark to-[#003848] dark:from-[#004E64] dark:via-[#003848] dark:to-[#02202B] text-white p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden dark:border-b lg:dark:border-b-0 lg:dark:border-r dark:border-slate-800/80">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -left-20 w-64 h-64 rounded-full border-[24px] border-dasureco-emerald/20"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full border-[28px] border-dasureco-gold/20"
+            />
+
+            {/* Top Badge */}
+            <div className="relative z-10 flex items-center justify-between lg:justify-start gap-2">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase bg-white/10 text-dasureco-gold border border-white/15 backdrop-blur-xs">
+                <span className="w-2 h-2 rounded-full bg-dasureco-gold animate-pulse" />
+                Clean Energy Initiative
+              </span>
+            </div>
+
+            {/* Center Logo Showcase */}
+            <div className="relative z-10 my-7 lg:my-0 flex flex-col items-center text-center">
+              <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white dark:bg-slate-100 p-3 shadow-2xl ring-4 ring-dasureco-gold/40 dark:ring-dasureco-gold/30 flex items-center justify-center mb-5 transition-transform duration-300 hover:scale-105">
+                <img
+                  src="/dasureco-sbu-logo.png"
+                  alt="DASURECO Solar Business Unit Official Logo"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
+                DASURECO Solar Business Unit
+              </h1>
+              <p className="mt-2.5 text-sm text-teal-100/90 max-w-xs leading-relaxed">
+                Davao del Sur Electric Cooperative, Inc. — Operations &amp; Monitoring Portal
+              </p>
+            </div>
+
+            {/* Bottom Feature Highlights */}
+            <div className="relative z-10 hidden sm:grid grid-cols-2 gap-3 pt-5 border-t border-white/15 text-xs text-teal-100">
+              <div className="flex items-start gap-2.5">
+                <div className="p-1.5 rounded-lg bg-dasureco-emerald/25 text-dasureco-gold shrink-0">
+                  <Sun className="w-4 h-4" strokeWidth={1.85} />
+                </div>
+                <div>
+                  <p className="font-semibold text-white">SBU Operations</p>
+                  <p className="text-teal-200/80 text-[11px]">Memos &amp; unit tracking</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <div className="p-1.5 rounded-lg bg-dasureco-emerald/25 text-dasureco-gold shrink-0">
+                  <ShieldCheck className="w-4 h-4" strokeWidth={1.85} />
+                </div>
+                <div>
+                  <p className="font-semibold text-white">Authorized Access</p>
+                  <p className="text-teal-200/80 text-[11px]">SBU Staff &amp; Engineers</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Right Login Form Panel */}
+          <section className="lg:col-span-7 p-6 sm:p-9 lg:p-10 flex flex-col justify-center bg-white dark:bg-slate-900/95 transition-colors">
+            <div className="w-full max-w-md mx-auto">
+              {/* Header */}
+              <div className="mb-6">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-dasureco-emerald dark:text-emerald-400 mb-1.5">
+                  <span className="w-5 h-0.5 bg-dasureco-emerald dark:bg-emerald-400 rounded-full" />
+                  Enterprise Portal
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                  Welcome back
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+                  Sign in with your DASURECO SBU username to manage solar operations.
+                </p>
+              </div>
+
+              {/* Status / Error Alert Banner */}
+              {error && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="mb-5 rounded-xl p-3.5 text-sm flex items-start gap-3 border bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800/70"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" strokeWidth={1.85} />
+                  <div className="flex-1">
+                    <p className="font-semibold text-xs sm:text-sm">Sign In Failed</p>
+                    <p className="text-xs mt-0.5 text-rose-700 dark:text-rose-300">{error}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Login Form */}
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                {/* Username Field */}
+                <div>
+                  <label
+                    htmlFor="username"
+                    className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
+                  >
+                    Username <span className="text-rose-500 dark:text-rose-400" aria-hidden="true">*</span>
+                  </label>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 dark:text-slate-500">
+                      <User className="w-4 h-4" strokeWidth={1.85} />
+                    </div>
+                    <input
+                      ref={usernameRef}
+                      type="text"
+                      id="username"
+                      name="username"
+                      autoComplete="username"
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      required
+                      aria-invalid={!!fieldErrors.username}
+                      aria-describedby={fieldErrors.username ? 'username-error' : undefined}
+                      value={username}
+                      onChange={(e) => {
+                        setUsername(e.target.value);
+                        if (fieldErrors.username) {
+                          setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                        }
+                        if (error) setError(null);
+                      }}
+                      placeholder={import.meta.env.DEV ? "e.g., admin or engr.delacruz" : 'Username'}
+                      className={`block w-full rounded-xl border bg-slate-50/60 dark:bg-slate-950/70 pl-11 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-4 ${
+                        fieldErrors.username
+                          ? 'border-rose-400 dark:border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/15'
+                          : 'border-slate-300 dark:border-slate-700 focus:border-dasureco-teal dark:focus:border-teal-400 focus:ring-dasureco-teal/15 dark:focus:ring-teal-400/20'
+                      }`}
+                    />
+                  </div>
+                  {fieldErrors.username && (
+                    <p id="username-error" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {fieldErrors.username}
+                    </p>
+                  )}
+                </div>
+
+                {/* Password Field */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label
+                      htmlFor="password"
+                      className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+                    >
+                      Password <span className="text-rose-500 dark:text-rose-400" aria-hidden="true">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setIsForgotOpen(true)}
+                      className="text-xs font-semibold text-dasureco-teal dark:text-teal-400 hover:text-dasureco-emerald dark:hover:text-emerald-400 transition-colors focus:outline-none focus:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 dark:text-slate-500">
+                      <Lock className="w-4 h-4" strokeWidth={1.85} />
+                    </div>
+                    <input
+                      ref={passwordRef}
+                      type={showPassword ? 'text' : 'password'}
+                      id="password"
+                      name="password"
+                      autoComplete="current-password"
+                      enterKeyHint="done"
+                      required
+                      aria-invalid={!!fieldErrors.password}
+                      aria-describedby={fieldErrors.password ? 'password-error' : undefined}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (fieldErrors.password) {
+                          setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                        }
+                        if (error) setError(null);
+                      }}
+                      placeholder="••••••••••••"
+                      className={`block w-full rounded-xl border bg-slate-50/60 dark:bg-slate-950/70 pl-11 pr-12 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-4 ${
+                        fieldErrors.password
+                          ? 'border-rose-400 dark:border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/15'
+                          : 'border-slate-300 dark:border-slate-700 focus:border-dasureco-teal dark:focus:border-teal-400 focus:ring-dasureco-teal/15 dark:focus:ring-teal-400/20'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 dark:text-slate-500 hover:text-dasureco-teal dark:hover:text-teal-400 transition-colors focus:outline-none cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.85} /> : <Eye className="w-4 h-4" strokeWidth={1.85} />}
+                    </button>
+                  </div>
+                  {fieldErrors.password && (
+                    <p id="password-error" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {fieldErrors.password}
+                    </p>
+                  )}
+                </div>
+
+                {/* Remember Me */}
+                <div className="flex items-center justify-between pt-0.5">
+                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none group">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-950 text-dasureco-teal focus:ring-dasureco-teal/30 cursor-pointer"
+                    />
+                    <span className="text-sm text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
+                      Keep me signed in
+                    </span>
+                  </label>
+                </div>
+
+                {/* Primary Sign In Button */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full relative flex items-center justify-center gap-2 rounded-xl bg-dasureco-teal hover:bg-dasureco-teal-dark dark:bg-dasureco-teal dark:hover:bg-[#007a9c] active:scale-[0.99] text-white font-semibold text-sm py-3.5 px-5 shadow-md shadow-dasureco-teal/20 dark:shadow-teal-950/50 transition-[transform,opacity,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus:ring-4 focus:ring-dasureco-gold/50 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-dasureco-gold" strokeWidth={1.85} />
+                      <span>Authenticating...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Sign In to Solar Portal</span>
+                      <ArrowRight className="w-4 h-4 text-dasureco-gold" strokeWidth={1.85} />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {import.meta.env.DEV && DevelopmentQuickLogin && (
+                <React.Suspense fallback={null}>
+                  <DevelopmentQuickLogin loading={loading} onLogin={async (user, pass) => {
+                    setUsername(user);
+                    setPassword(pass);
+                    setFieldErrors({});
+                    await executeLogin(user, pass);
+                  }} />
+                </React.Suspense>
+              )}
+
+              {/* Support & Live Engine Status Footer */}
+              <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>Need system access? Contact IT / SBU Admin</span>
+                <span
+                  className={`inline-flex items-center gap-1.5 font-medium ${
+                    engineStatus === 'offline'
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-dasureco-teal dark:text-teal-400'
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      engineStatus === 'online'
+                        ? 'bg-dasureco-emerald'
+                        : engineStatus === 'offline'
+                        ? 'bg-amber-500'
+                        : 'bg-slate-400 animate-pulse'
+                    }`}
+                  />
+                  {engineStatus === 'online'
+                    ? 'Backend Engine Online'
+                    : engineStatus === 'offline'
+                    ? 'Backend Engine Offline'
+                    : 'Checking Engine...'}
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      {/* Minimal Cooperative Footer */}
+      <footer className="relative z-10 py-3 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        &copy; {currentYear} Davao del Sur Electric Cooperative, Inc. (DASURECO) — Solar Business Unit. All rights reserved.
+      </footer>
 
       {/* Forgot Password Assistance Modal */}
       <ForgotPasswordModal isOpen={isForgotOpen} onClose={() => setIsForgotOpen(false)} />

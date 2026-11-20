@@ -5,17 +5,16 @@ import {
   ChevronRight,
   ChevronLeft,
   Search,
-  Building2,
-  Users,
   MapPin,
-  Calendar,
   AlertTriangle,
-  FileText,
+  FileCheck2,
   Receipt,
   Plus,
-  ShieldCheck,
+  Minus,
   Briefcase,
+  HardHat,
 } from 'lucide-react';
+import { IconBox } from '../common/IconBox';
 import {
   ServiceMemo,
   ServiceMemoType,
@@ -24,6 +23,8 @@ import {
 } from '../../types/serviceMemo';
 import { ProjectBatch, BarangayItem } from '../../types/auth';
 import { API_BASE } from '../../config/apiConfig';
+import { authFetch } from '../../utils/authToken';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 interface CreateServiceMemoModalProps {
   isOpen: boolean;
@@ -34,6 +35,8 @@ interface CreateServiceMemoModalProps {
   nextReferenceNumber: string;
   existingReferenceNumbers?: string[];
   availablePersonnel: PersonnelUser[];
+  personnelLoading?: boolean;
+  personnelError?: string | null;
 }
 
 export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
@@ -45,8 +48,16 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
   nextReferenceNumber,
   existingReferenceNumbers = [],
   availablePersonnel,
+  personnelLoading = false,
+  personnelError = null,
 }) => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const [stepDirection, setStepDirection] = useState<'forward' | 'backward'>('forward');
+
+  const goToStep = (nextStep: 1 | 2 | 3) => {
+    setStepDirection(nextStep >= currentStep ? 'forward' : 'backward');
+    setCurrentStep(nextStep);
+  };
 
   // Form State
   const [memoType, setMemoType] = useState<ServiceMemoType>('dasureco');
@@ -76,8 +87,8 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
     const fetchBatchAndBarangay = async () => {
       try {
         const [resBatches, resBgys] = await Promise.all([
-          fetch(`${API_BASE}/api/admin/project-batches`),
-          fetch(`${API_BASE}/api/admin/barangays`),
+          authFetch(`${API_BASE}/api/reference/project-batches`),
+          authFetch(`${API_BASE}/api/reference/barangays`),
         ]);
         if (resBatches.ok && resBgys.ok) {
           const batches: ProjectBatch[] = await resBatches.json();
@@ -122,6 +133,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
         setTitle('');
         setDescription('');
       }
+      setStepDirection('forward');
       setCurrentStep(1);
     }
   }, [isOpen, nextReferenceNumber, memoToEdit]);
@@ -156,6 +168,8 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
         p.category.toLowerCase().includes(personnelSearch.toLowerCase())
     );
   }, [availablePersonnel, personnelSearch]);
+
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
@@ -208,6 +222,13 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
   const canGoToStep3 = selectedBarangays.length > 0;
   const canSubmit = selectedNature.length > 0 && unitsForInspection > 0;
 
+  const formatRoleLabel = (role: string) => role.replace(/\s*\(([^)]+)\)\s*$/, ' - $1');
+
+  const allNatureOptions = [
+    ...commonNatureOptions,
+    ...selectedNature.filter((n) => !commonNatureOptions.includes(n)),
+  ];
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
@@ -250,76 +271,97 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70 overscroll-contain sbu-backdrop-enter">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-modal sbu-modal-enter">
         {/* ========================================================
             MODAL HEADER & STEP PROGRESS BAR
            ======================================================== */}
         <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
           <div className="flex items-center justify-between mb-3">
-            <div>
-              <span className="text-xs font-medium text-teal-600 dark:text-teal-400">
-                {memoToEdit ? 'Modify Service Incident' : 'Technical Incident Dispatch'}
-              </span>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileText size={18} className="text-teal-600 dark:text-teal-400" />
-                {memoToEdit ? `Edit Service Memo (${memoToEdit.memo_number})` : 'Create New Service Memo'}
-              </h2>
+            <div className="flex items-center gap-3">
+              <IconBox variant="teal">
+                <FileCheck2 className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              </IconBox>
+              <div>
+                <span className="text-xs font-medium text-teal-600 dark:text-teal-400">
+                  {memoToEdit ? 'Modify Service Incident' : 'Technical Incident Dispatch'}
+                </span>
+                <h2 className="font-display text-lg sm:text-[20px] font-semibold tracking-[-0.015em] text-slate-900 dark:text-white">
+                  {memoToEdit ? `Edit Service Memo (${memoToEdit.memo_number})` : 'Create New Service Memo'}
+                </h2>
+              </div>
             </div>
             <button
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
-              <X size={18} />
+              <X className="w-4 h-4" strokeWidth={1.85} />
             </button>
           </div>
 
-          {/* Stepper Progress Bar */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <span
-                className={
-                  currentStep >= 1 ? 'text-teal-600 dark:text-teal-400 font-bold' : 'text-slate-400'
-                }
-              >
-                1. Memo Type & Assignees
-              </span>
-              <span
-                className={
-                  currentStep >= 2 ? 'text-teal-600 dark:text-teal-400 font-bold' : 'text-slate-400'
-                }
-              >
-                2. Scope & Barangays
-              </span>
-              <span
-                className={
-                  currentStep >= 3 ? 'text-teal-600 dark:text-teal-400 font-bold' : 'text-slate-400'
-                }
-              >
-                3. Nature & Units
-              </span>
-            </div>
-
-            <div className="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-teal-600 dark:bg-teal-400 transition-all duration-300 ease-out"
-                style={{
-                  width: currentStep === 1 ? '33.3%' : currentStep === 2 ? '66.6%' : '100%',
-                }}
-              />
-            </div>
-          </div>
+          {/* 3-Column Segmented Stepper */}
+          <nav aria-label="Service memo creation steps" className="grid grid-cols-3 gap-3">
+            {(
+              [
+                { step: 1, label: '1. Memo Type & Assignees' },
+                { step: 2, label: '2. Scope & Barangays' },
+                { step: 3, label: '3. Nature & Units' },
+              ] as const
+            ).map(({ step, label }) => {
+              const isCompleted = currentStep > step;
+              const isActive = currentStep === step;
+              return (
+                <button
+                  key={step}
+                  type="button"
+                  disabled={!isCompleted}
+                  onClick={() => isCompleted && goToStep(step)}
+                  aria-current={isActive ? 'step' : undefined}
+                  className={`flex flex-col gap-1.5 text-left focus:outline-none ${
+                    isCompleted ? 'cursor-pointer group' : 'cursor-default'
+                  }`}
+                >
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] sm:text-xs truncate transition-colors ${
+                      isCompleted
+                        ? 'text-slate-800 dark:text-slate-200 font-semibold group-hover:text-[#006784] dark:group-hover:text-teal-400'
+                        : isActive
+                        ? 'text-[#006784] dark:text-teal-400 font-semibold'
+                        : 'text-slate-400 dark:text-slate-500 font-medium'
+                    }`}
+                  >
+                    {isCompleted && (
+                      <Check className="w-3 h-3 shrink-0 text-[#006784] dark:text-teal-400" strokeWidth={2} />
+                    )}
+                    <span className="truncate">{label}</span>
+                  </span>
+                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full bg-[#006784] dark:bg-teal-500 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-left ${
+                        isCompleted || isActive ? 'w-full' : 'w-0'
+                      }`}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         {/* ========================================================
             MODAL STEP CONTENT
            ======================================================== */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-5">
           {/* ----------------------------------------------------
               STEP 1: MEMO TYPE & SEARCHABLE ASSIGNEES
              ---------------------------------------------------- */}
           {currentStep === 1 && (
-            <div className="space-y-5 animate-in fade-in duration-150">
+            <div
+              key="step-1"
+              className={`space-y-5 ${
+                stepDirection === 'forward' ? 'sbu-step-forward' : 'sbu-step-backward'
+              }`}
+            >
               {/* Memo Type Selector */}
               <div className="space-y-2">
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -335,12 +377,12 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <div className="p-2 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
-                        <Building2 size={18} />
-                      </div>
+                      <IconBox variant="teal">
+                        <HardHat className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                      </IconBox>
                       {memoType === 'dasureco' && (
                         <div className="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center">
-                          <Check size={12} />
+                          <Check className="w-3 h-3" strokeWidth={2} />
                         </div>
                       )}
                     </div>
@@ -361,9 +403,9 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                        <Briefcase size={18} />
-                      </div>
+                      <IconBox variant="amber">
+                        <Briefcase className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                      </IconBox>
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                         Paid Contractor
                       </span>
@@ -380,7 +422,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                 {memoType === 'menba' && (
                   <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-3 mt-2">
                     <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                      <Receipt size={15} className="text-amber-600" />
+                      <Receipt className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" strokeWidth={2} />
                       Agreed Contractor Memo Fee:
                     </span>
                     <div className="flex items-center gap-1 w-36">
@@ -417,7 +459,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   />
                   {isDuplicateRef ? (
                     <p className="text-[11px] font-semibold text-rose-500 flex items-center gap-1 mt-1">
-                      <AlertTriangle size={12} />
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
                       Reference number "{referenceNo}" is already in use. Please use a unique number.
                     </p>
                   ) : (
@@ -451,21 +493,27 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   </span>
                 </div>
 
+                {personnelLoading && <p role="status" className="text-xs text-slate-500">Loading personnel directory...</p>}
+                {personnelError && <p role="alert" className="text-xs text-rose-600">{personnelError}</p>}
+                {!personnelLoading && !personnelError && availablePersonnel.length === 0 && (
+                  <p role="status" className="text-xs text-slate-500">No personnel available in the directory.</p>
+                )}
                 {/* Selected Personnel Chips */}
                 {assignedPersonnel.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60">
+                  <div className="flex flex-wrap gap-1.5 p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60">
                     {assignedPersonnel.map((person) => (
                       <span
                         key={person}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/50 text-dasureco-teal dark:text-teal-300 border border-teal-200 dark:border-teal-800"
                       >
                         {person}
                         <button
                           type="button"
                           onClick={() => handleTogglePersonnel(person)}
-                          className="hover:text-rose-500 transition-colors"
+                          aria-label={`Remove ${person}`}
+                          className="rounded-full p-0.5 hover:bg-teal-100 dark:hover:bg-teal-900/70 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                         >
-                          <X size={12} />
+                          <X className="w-3 h-3" strokeWidth={2} />
                         </button>
                       </span>
                     ))}
@@ -474,7 +522,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
 
                 {/* Search Bar for Personnel Directory */}
                 <div className="relative">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
                   <input
                     type="text"
                     value={personnelSearch}
@@ -484,42 +532,50 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   />
                 </div>
 
-                {/* Categorized Personnel Dropdown / List */}
-                <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                {/* Categorized Personnel Multi-Select Cards */}
+                <div className="max-h-44 overflow-y-auto overscroll-contain space-y-1.5 pr-1 scrollbar-thin">
                   {filteredPersonnel.map((user) => {
                     const isSelected = assignedPersonnel.includes(user.name);
                     return (
                       <div
                         key={user.id}
                         onClick={() => handleTogglePersonnel(user.name)}
-                        className={`p-2.5 flex items-center justify-between cursor-pointer text-xs transition-colors ${
+                        className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer text-xs transition-colors ${
                           isSelected
-                            ? 'bg-teal-500/10 text-teal-800 dark:text-teal-200 font-semibold'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                            ? 'border-teal-500 bg-teal-50/40 dark:bg-teal-950/35 ring-1 ring-teal-500/20 text-slate-900 dark:text-white font-semibold'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
                         }`}
                       >
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] font-extrabold flex items-center justify-center">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className={`w-6 h-6 rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 ${
+                              isSelected
+                                ? 'bg-teal-500/15 text-dasureco-teal dark:text-teal-300'
+                                : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
                             {user.avatar_initials}
                           </div>
-                          <div>
+                          <div className="min-w-0 truncate">
                             <span className="font-bold text-slate-900 dark:text-white">{user.name}</span>
-                            <span className="text-[10px] text-slate-400 ml-2">({user.role})</span>
+                            <span className="text-[10px] text-slate-400 ml-2">
+                              ({formatRoleLabel(user.role)})
+                            </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0 ml-2">
                           <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
                             {user.category}
                           </span>
                           <div
-                            className={`w-4 h-4 rounded border flex items-center justify-center ${
+                            className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
                               isSelected
-                                ? 'bg-teal-600 border-teal-600 text-white'
+                                ? 'bg-dasureco-teal dark:bg-teal-600 border-dasureco-teal dark:border-teal-600 text-white'
                                 : 'border-slate-300 dark:border-slate-600'
                             }`}
                           >
-                            {isSelected && <Check size={10} />}
+                            {isSelected && <Check className="w-3 h-3" strokeWidth={2} />}
                           </div>
                         </div>
                       </div>
@@ -534,7 +590,12 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
               STEP 2: PROJECT BATCH, MULTI-BARANGAYS & PRIORITY
              ---------------------------------------------------- */}
           {currentStep === 2 && (
-            <div className="space-y-5 animate-in fade-in duration-150">
+            <div
+              key="step-2"
+              className={`space-y-5 ${
+                stepDirection === 'forward' ? 'sbu-step-forward' : 'sbu-step-backward'
+              }`}
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -566,7 +627,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                         key={p}
                         type="button"
                         onClick={() => setPriority(p)}
-                        className={`py-1.5 rounded-xl text-xs font-bold capitalize transition-all border ${
+                        className={`py-1.5 rounded-xl text-xs font-bold capitalize transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] border ${
                           priority === p
                             ? p === 'critical'
                               ? 'bg-rose-500 text-white border-rose-500'
@@ -598,20 +659,21 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
 
                 {/* Selected Barangay Chips */}
                 {selectedBarangays.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60">
+                  <div className="flex flex-wrap gap-1.5 p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60">
                     {selectedBarangays.map((bgy) => (
                       <span
                         key={bgy}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/50 text-dasureco-teal dark:text-teal-300 border border-teal-200 dark:border-teal-800"
                       >
-                        <MapPin size={11} />
+                        <MapPin className="w-3 h-3" strokeWidth={2} />
                         {bgy}
                         <button
                           type="button"
                           onClick={() => handleToggleBarangay(bgy)}
-                          className="hover:text-rose-500 transition-colors"
+                          aria-label={`Remove ${bgy}`}
+                          className="rounded-full p-0.5 hover:bg-teal-100 dark:hover:bg-teal-900/70 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                         >
-                          <X size={12} />
+                          <X className="w-3 h-3" strokeWidth={2} />
                         </button>
                       </span>
                     ))}
@@ -620,7 +682,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
 
                 {/* Barangay Search Bar */}
                 <div className="relative">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
                   <input
                     type="text"
                     value={barangaySearch}
@@ -631,17 +693,17 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                 </div>
 
                 {/* Barangay Grid Multi-selector */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto overscroll-contain p-1 scrollbar-thin">
                   {filteredBarangays.map((b) => {
                     const isSelected = selectedBarangays.includes(b.name);
                     return (
                       <div
                         key={b.id}
                         onClick={() => handleToggleBarangay(b.name)}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all text-xs ${
+                        className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] text-xs ${
                           isSelected
-                            ? 'bg-amber-500/10 border-amber-500 text-amber-900 dark:text-amber-200 font-bold'
-                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
+                            ? 'border-teal-500 bg-teal-50/40 dark:bg-teal-950/35 ring-1 ring-teal-500/20 text-slate-900 dark:text-white font-semibold'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <div className="min-w-0 pr-2">
@@ -651,13 +713,13 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                           )}
                         </div>
                         <div
-                          className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                          className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                             isSelected
-                              ? 'bg-amber-500 border-amber-500 text-slate-950'
+                              ? 'bg-dasureco-teal dark:bg-teal-600 border-dasureco-teal dark:border-teal-600 text-white'
                               : 'border-slate-300 dark:border-slate-600'
                           }`}
                         >
-                          {isSelected && <Check size={10} />}
+                          {isSelected && <Check className="w-3 h-3" strokeWidth={2} />}
                         </div>
                       </div>
                     );
@@ -671,7 +733,12 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
               STEP 3: NATURE OF REQUEST, UNITS & DESCRIPTION
              ---------------------------------------------------- */}
           {currentStep === 3 && (
-            <div className="space-y-5 animate-in fade-in duration-150">
+            <div
+              key="step-3"
+              className={`space-y-5 ${
+                stepDirection === 'forward' ? 'sbu-step-forward' : 'sbu-step-backward'
+              }`}
+            >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2 space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -690,13 +757,32 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Units for Inspection
                   </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={unitsForInspection}
-                    onChange={(e) => setUnitsForInspection(Math.max(1, Number(e.target.value)))}
-                    className="w-full px-3.5 py-2 rounded-xl text-xs font-mono font-bold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500"
-                  />
+                  <div className="flex items-center rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 overflow-hidden focus-within:ring-1 focus-within:ring-teal-500">
+                    <button
+                      type="button"
+                      disabled={unitsForInspection <= 1}
+                      onClick={() => setUnitsForInspection((prev) => Math.max(1, prev - 1))}
+                      aria-label="Decrease units for inspection"
+                      className="px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 disabled:text-slate-300 dark:disabled:text-slate-600 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    >
+                      <Minus className="w-3.5 h-3.5" strokeWidth={2} />
+                    </button>
+                    <input
+                      type="number"
+                      min="1"
+                      value={unitsForInspection}
+                      onChange={(e) => setUnitsForInspection(Math.max(1, Number(e.target.value)))}
+                      className="w-full py-2 text-center text-xs font-mono font-bold tabular-nums bg-transparent text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setUnitsForInspection((prev) => Math.max(1, prev + 1))}
+                      aria-label="Increase units for inspection"
+                      className="px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -706,19 +792,20 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   Nature of Request (Select all that apply)
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {commonNatureOptions.map((opt) => {
+                  {allNatureOptions.map((opt) => {
                     const isSelected = selectedNature.includes(opt);
                     return (
                       <button
                         key={opt}
                         type="button"
                         onClick={() => handleToggleNature(opt)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] border cursor-pointer ${
                           isSelected
-                            ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
-                            : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+                            : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
+                        {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2} />}
                         {opt}
                       </button>
                     );
@@ -765,14 +852,14 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
         {/* ========================================================
             MODAL FOOTER & NAVIGATION BUTTONS
            ======================================================== */}
-        <div className="p-4 px-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex items-center justify-between">
+        <div className="py-4 px-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex items-center justify-between shrink-0">
           {currentStep > 1 ? (
             <button
               type="button"
-              onClick={() => setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              onClick={() => goToStep((currentStep - 1) as 1 | 2 | 3)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-[transform,opacity,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
             >
-              <ChevronLeft size={16} /> Back
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.85} /> Back
             </button>
           ) : (
             <div />
@@ -782,19 +869,27 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
             <button
               type="button"
               disabled={currentStep === 1 ? !canGoToStep2 : !canGoToStep3}
-              onClick={() => setCurrentStep((prev) => (prev + 1) as 1 | 2 | 3)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white shadow-xs transition-colors cursor-pointer"
+              onClick={() => goToStep((currentStep + 1) as 1 | 2 | 3)}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold active:scale-[0.98] transition-[transform,opacity,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                (currentStep === 1 ? canGoToStep2 : canGoToStep3)
+                  ? 'bg-dasureco-teal hover:bg-dasureco-teal-dark dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-xs cursor-pointer'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+              }`}
             >
-              Next Step <ChevronRight size={16} />
+              Next Step <ChevronRight className="w-4 h-4" strokeWidth={1.85} />
             </button>
           ) : (
             <button
               type="button"
               disabled={!canSubmit}
               onClick={handleSubmit}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-lg text-xs font-medium bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white shadow-xs transition-colors cursor-pointer"
+              className={`flex items-center gap-1.5 px-5 py-2 rounded-lg text-xs font-semibold active:scale-[0.98] transition-[transform,opacity,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                canSubmit
+                  ? 'bg-dasureco-teal hover:bg-dasureco-teal-dark dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-xs cursor-pointer'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+              }`}
             >
-              <Check size={16} /> {memoToEdit ? 'Save Changes' : 'Create Service Memo'}
+              <Check className="w-4 h-4" strokeWidth={1.85} /> {memoToEdit ? 'Save Changes' : 'Create Service Memo'}
             </button>
           )}
         </div>

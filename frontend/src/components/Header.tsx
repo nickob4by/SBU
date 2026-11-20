@@ -1,5 +1,5 @@
-import React from 'react';
-import { Sun, Moon, Menu, LogOut, Settings, User as UserIcon } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Sun, Moon, Menu, LogOut, Settings, Clock } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { MainTab, SubTab } from './Sidebar';
 import { PersonnelAccount } from '../types/auth';
@@ -7,6 +7,7 @@ import { PersonnelAccount } from '../types/auth';
 interface HeaderProps {
   currentTab: MainTab;
   currentSubTab: SubTab;
+  isMobileMenuOpen?: boolean;
   onToggleMobileMenu?: () => void;
   currentUser?: PersonnelAccount | null;
   onLogout?: () => void;
@@ -16,28 +17,37 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   currentTab,
   currentSubTab,
+  isMobileMenuOpen = false,
   onToggleMobileMenu,
   currentUser,
   onLogout,
   onOpenSettings,
 }) => {
   const { theme, toggleTheme } = useTheme();
+  const [lastSyncedLabel, setLastSyncedLabel] = useState(() =>
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  );
+
+  useEffect(() => {
+    setLastSyncedLabel(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  }, [currentTab, currentSubTab]);
 
   const getSectionTitle = () => {
     switch (currentTab) {
       case 'home':
-        return 'Executive Dashboard';
+        return 'Home / Executive Dashboard';
       case 'technical':
         if (currentSubTab === 'tech-alerts') return 'Technical / Overview & Alerts';
         if (currentSubTab === 'tech-my-memos') return 'Technical / My Service Memos';
         if (currentSubTab === 'tech-memos') return 'Technical / Service Memos';
-        if (currentSubTab === 'tech-travels') return 'Technical / Schedule of Travels';
+        if (currentSubTab === 'tech-movements') return 'Technical / Unit Movement and Deployment';
+        if (currentSubTab === 'tech-travels') return 'Technical / Field Travel Scheduling';
         if (currentSubTab === 'tech-barangay') return 'Technical / Barangay Visit Monitoring';
         if (currentSubTab === 'tech-tagging') return 'Technical / Active & Dormant Tagging';
         return 'Technical Operations';
       case 'financial':
         if (currentSubTab === 'fin-reports') return 'Financial / Monthly Reports';
-        if (currentSubTab === 'fin-efficiency') return 'Financial / Collection Efficiency';
+        if (currentSubTab === 'fin-load-collection') return 'Financial / Daily Load Collection';
         return 'Financial Management';
       case 'institutional':
         if (currentSubTab === 'inst-committee') return 'Institutional / Committee & Coordinators';
@@ -50,13 +60,15 @@ export const Header: React.FC<HeaderProps> = ({
         return 'Institutional Governance';
       case 'requests':
         if (currentSubTab === 'req-travel-allowance') return 'Request and Approval / Travel Allowances';
-        if (currentSubTab === 'req-load-refunds') return 'Request and Approval / Load Refunds';
         return 'Request and Approval Operations';
       case 'general':
-        return 'General / History of Projects';
+        if (currentSubTab === 'general-calendar') return 'General / Calendar';
+        if (currentSubTab === 'general-my-tasks') return 'General / My Assigned Tasks';
+        return 'General / Calendar';
       case 'admin':
         if (currentSubTab === 'admin-categories') return 'Administration / Personnel Category';
         if (currentSubTab === 'admin-batches-barangays') return 'Administration / Project Batch and Barangay';
+        if (currentSubTab === 'admin-allowance-rates') return 'Administration / Travel Allowance Rates';
         return 'Administration / Accounts';
       default:
         return 'Operations & Monitoring System';
@@ -73,27 +85,37 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-20 h-16 flex items-center justify-between px-4 sm:px-6 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
-      {/* Left: Mobile Menu Trigger + Clean Section Title */}
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-20 h-16 flex items-center justify-between px-4 sm:px-6 lg:pl-7 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors">
+      {/* Left: Mobile/Tablet Menu Trigger + Clean Section Title + Live Sync Stamp */}
+      <div className="flex items-center gap-3 min-w-0">
         {onToggleMobileMenu && (
           <button
+            type="button"
             onClick={onToggleMobileMenu}
             aria-label="Open navigation menu"
-            className="md:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 transition-colors"
+            aria-expanded={isMobileMenuOpen}
+            className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 transition-colors shrink-0"
             title="Open Menu"
           >
-            <Menu size={18} />
+            <Menu className="w-5 h-5" strokeWidth={1.85} />
           </button>
         )}
 
-        <h1 className="text-base sm:text-lg font-bold text-slate-800 dark:text-white tracking-tight truncate">
+        <h1 className="font-display text-lg sm:text-[20px] font-semibold text-slate-900 dark:text-white tracking-[-0.015em] truncate">
           {getSectionTitle()}
         </h1>
+
+        <span
+          className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 shrink-0 tabular-nums"
+          title="Live portal sync timestamp"
+        >
+          <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+          Synced {lastSyncedLabel}
+        </span>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
+      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
@@ -102,9 +124,9 @@ export const Header: React.FC<HeaderProps> = ({
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
         >
           {theme === 'dark' ? (
-            <Sun size={15} className="text-amber-400" />
+            <Sun className="w-4 h-4 text-amber-400" strokeWidth={1.85} />
           ) : (
-            <Moon size={15} className="text-teal-600" />
+            <Moon className="w-4 h-4 text-teal-600" strokeWidth={1.85} />
           )}
         </button>
 
@@ -140,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               title="Account Settings & Security"
             >
-              <Settings size={16} />
+              <Settings className="w-4 h-4" strokeWidth={1.85} />
             </button>
 
             {/* Log Out Button */}
@@ -151,7 +173,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                 title="Log Out of SBU Operations"
               >
-                <LogOut size={16} />
+                <LogOut className="w-4 h-4" strokeWidth={1.85} />
               </button>
             )}
           </div>

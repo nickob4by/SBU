@@ -1,17 +1,54 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-dasureco-teal: #006784;
+  --color-dasureco-teal-dark: #004E64;
+  --color-dasureco-teal-light: #E6F3F6;
+  --color-dasureco-emerald: #00A878;
+  --color-dasureco-emerald-dark: #008760;
+  --color-dasureco-gold: #F7D002;
+  --color-dasureco-gold-hover: #E5BF00;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ease-emphasized: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+}
+
 @layer base {
   :root {
+    --app-zoom: 1;
     --color-bg-canvas: #f8fafc;
     --color-bg-card: #ffffff;
     --color-border: #e2e8f0;
     --color-text-main: #0f172a;
     --color-text-muted: #64748b;
+    color-scheme: light dark;
+    accent-color: #006784;
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --app-zoom: 1.1;
+    }
+
+    html {
+      zoom: var(--app-zoom);
+    }
   }
 
   .dark {
+    color-scheme: dark;
+    accent-color: #2dd4bf;
     --color-bg-canvas: #020617;
     --color-bg-card: #0f172a;
     --color-border: #1e293b;
@@ -19,13 +56,23 @@
     --color-text-muted: #94a3b8;
   }
 
+  html,
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     background-color: var(--color-bg-canvas);
     color: var(--color-text-main);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
     transition: background-color 0.2s ease, color 0.2s ease;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 }
 
@@ -49,6 +96,23 @@
 }
 
 /* SBU Standard Table Conventions */
+.min-h-viewport {
+  min-height: calc(100dvh / var(--app-zoom));
+}
+
+.h-viewport {
+  height: calc(100dvh / var(--app-zoom));
+  max-height: calc(100dvh / var(--app-zoom));
+}
+
+@utility max-h-modal {
+  max-height: min(90vh, calc(90dvh / var(--app-zoom)));
+}
+
+@utility max-h-modal-tall {
+  max-height: min(90vh, calc(90dvh / var(--app-zoom)));
+}
+
 .sbu-table-container {
   max-height: 520px;
   overflow-y: auto;
@@ -65,14 +129,197 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  backdrop-filter: blur(4px);
+  font-family: var(--font-sans);
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   border-bottom-width: 1px;
   border-color: #e2e8f0;
-  background-color: rgba(248, 250, 252, 0.95);
+  background-color: #f8fafc;
+}
+
+/* Native top-layer modal scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
 }
 .dark .sbu-table-thead {
   border-color: #1e293b;
-  background-color: rgba(15, 23, 42, 0.95);
+  background-color: #0f172a;
+}
+
+/* Material 3 Emphasized Motion & Micro-Interaction Utilities */
+@keyframes sbu-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sbu-modal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sbu-popover-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sbu-popover-exit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes sbu-step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sbu-step-backward {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.sbu-backdrop-enter {
+  animation: sbu-backdrop-fade 160ms ease-out backwards;
+}
+
+.sbu-modal-enter {
+  animation: sbu-modal-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sbu-popover-enter {
+  animation: sbu-popover-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sbu-popover-exit {
+  animation: sbu-popover-exit 100ms ease-in forwards;
+}
+
+.sbu-step-forward {
+  animation: sbu-step-forward 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sbu-step-backward {
+  animation: sbu-step-backward 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Native <dialog> modal scroll-containment & backdrop styling */
+dialog.sbu-native-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(calc(100vw / var(--app-zoom) - 2rem), 64rem);
+  max-height: min(90vh, calc(90dvh / var(--app-zoom)));
+  overflow: visible;
+}
+
+dialog.sbu-native-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.sbu-native-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dark dialog.sbu-native-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.75);
+}
+
+/* Official Printable PDF Sheet Isolation */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html {
+    zoom: 1 !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  body > *:not(dialog),
+  .sbu-no-print {
+    display: none !important;
+  }
+
+  dialog.sbu-native-dialog {
+    position: static !important;
+    max-width: none !important;
+    max-height: none !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  dialog.sbu-native-dialog::backdrop {
+    display: none !important;
+  }
+
+  .sbu-print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
 }
 

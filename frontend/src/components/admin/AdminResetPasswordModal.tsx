@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { X, KeyRound, Copy, Check, RefreshCw, Loader2, AlertCircle } from 'lucide-react';
 import { PersonnelAccount } from '../../types/auth';
 import { API_BASE } from '../../config/apiConfig';
+import { authFetch } from '../../utils/authToken';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { IconBox } from '../common/IconBox';
 
 interface AdminResetPasswordModalProps {
   isOpen: boolean;
   onClose: () => void;
   personnel: PersonnelAccount | null;
-  onPasswordResetSuccess: (id: string, newPass: string) => void;
+  onPasswordResetSuccess: (id: string) => void;
 }
 
 export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = ({
@@ -16,10 +19,12 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
   personnel,
   onPasswordResetSuccess,
 }) => {
-  const [newPassword, setNewPassword] = useState('Dasureco2026!');
+  const [newPassword, setNewPassword] = useState('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useBodyScrollLock(isOpen && Boolean(personnel));
 
   if (!isOpen || !personnel) return null;
 
@@ -39,8 +44,13 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword.trim()) {
+    const trimmed = newPassword.trim();
+    if (!trimmed) {
       setError('Please provide a new password.');
+      return;
+    }
+    if (trimmed.length < 8) {
+      setError('Password must be at least 8 characters long.');
       return;
     }
 
@@ -48,21 +58,22 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
     setError(null);
 
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `${API_BASE}/api/admin/personnel/${personnel.id}/reset-password`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ new_password: newPassword.trim() }),
+          body: JSON.stringify({ new_password: trimmed }),
         }
       );
 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(data?.error || 'Failed to reset password.');
+        throw new Error(data?.message || data?.error || 'Failed to reset password.');
       }
 
-      onPasswordResetSuccess(personnel.id, newPassword.trim());
+      onPasswordResetSuccess(personnel.id);
+      setNewPassword('');
       onClose();
     } catch (err: any) {
       setError(err.message || 'Error occurred while resetting password.');
@@ -72,14 +83,14 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden text-left">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/75 overscroll-contain sbu-backdrop-enter">
+      <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden text-left sbu-modal-enter">
         <div className="p-6">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shadow-xs">
-                <KeyRound size={20} />
-              </div>
+              <IconBox variant="amber">
+                <KeyRound className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              </IconBox>
               <div>
                 <h3 className="text-base font-semibold text-slate-900">Reset Personnel Password</h3>
                 <p className="text-xs text-slate-500 font-medium">Administrator Credential Override</p>
@@ -89,7 +100,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
               onClick={onClose}
               className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
             >
-              <X size={18} />
+              <X className="w-4 h-4" strokeWidth={1.85} />
             </button>
           </div>
 
@@ -102,7 +113,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle size={16} className="shrink-0 text-rose-600" />
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" strokeWidth={1.85} />
                 <span>{error}</span>
               </div>
             )}
@@ -117,7 +128,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
                   onClick={generateRandomPassword}
                   className="text-xs text-teal-700 hover:text-teal-900 font-medium flex items-center gap-1"
                 >
-                  <RefreshCw size={12} />
+                  <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
                   <span>Generate</span>
                 </button>
               </div>
@@ -135,7 +146,11 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
                   className="absolute right-1.5 px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1 transition-colors"
                   title="Copy password to clipboard"
                 >
-                  {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                  {copied ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2} />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" strokeWidth={2} />
+                  )}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
@@ -157,7 +172,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
                 disabled={loading}
                 className="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
               >
-                {loading ? <Loader2 size={14} className="animate-spin text-white" /> : null}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" strokeWidth={1.85} /> : null}
                 <span>Confirm & Reset Password</span>
               </button>
             </div>

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard,
   Wrench,
@@ -11,6 +12,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { PersonnelAccount } from '../types/auth';
+import { API_BASE } from '../config/apiConfig';
+import { authFetch } from '../utils/authToken';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 export type MainTab = 'home' | 'technical' | 'financial' | 'institutional' | 'requests' | 'general' | 'admin';
 export type SubTab =
@@ -18,11 +22,12 @@ export type SubTab =
   | 'tech-alerts'
   | 'tech-my-memos'
   | 'tech-memos'
+  | 'tech-movements'
   | 'tech-travels'
   | 'tech-barangay'
   | 'tech-tagging'
   | 'fin-reports'
-  | 'fin-efficiency'
+  | 'fin-load-collection'
   | 'inst-committee'
   | 'inst-org'
   | 'inst-highlights'
@@ -31,11 +36,12 @@ export type SubTab =
   | 'inst-resolutions'
   | 'inst-nea'
   | 'req-travel-allowance'
-  | 'req-load-refunds'
-  | 'gen-projects'
+  | 'general-calendar'
+  | 'general-my-tasks'
   | 'admin-accounts'
   | 'admin-categories'
-  | 'admin-batches-barangays';
+  | 'admin-batches-barangays'
+  | 'admin-allowance-rates';
 
 interface SidebarProps {
   currentTab: MainTab;
@@ -43,8 +49,30 @@ interface SidebarProps {
   onSelectTab: (tab: MainTab, subTab?: SubTab) => void;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
+  isDesktopExpanded?: boolean;
+  onDesktopHoverChange?: (hovered: boolean) => void;
   currentUser?: PersonnelAccount | null;
 }
+
+interface SidebarSubItem {
+  id: SubTab;
+  label: string;
+  badgeCount?: number;
+}
+
+interface SidebarModuleConfig {
+  key: string;
+  mainTab: MainTab;
+  label: string;
+  icon: LucideIcon;
+  fallbackSubTab: SubTab;
+  sectionLabelBefore?: string;
+  badgeCount?: number;
+  subItems: SidebarSubItem[];
+}
+
+const isDesktopViewport = () =>
+  typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
@@ -52,9 +80,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   isMobileOpen = false,
   onCloseMobile,
+  isDesktopExpanded = false,
+  onDesktopHoverChange,
   currentUser,
 }) => {
-  const [isDesktopExpanded, setIsDesktopExpanded] = useState(false);
   const [hoveredModule, setHoveredModule] = useState<string | null>(null);
   const [mobileOpenModules, setMobileOpenModules] = useState<Record<string, boolean>>({
     technical: true,
@@ -65,7 +94,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     admin: false,
   });
 
+  const [pendingCounts, setPendingCounts] = useState({
+    unattendedMemos: 0,
+    myPendingMemos: 0,
+    pendingTravelApprovals: 0,
+    myPendingTasks: 0,
+  });
+
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useBodyScrollLock(isMobileOpen);
 
   useEffect(() => {
     return () => {
@@ -73,23 +111,161 @@ export const Sidebar: React.FC<SidebarProps> = ({
     };
   }, []);
 
-  // Desktop Hover Handlers
   const handleSidebarMouseEnter = () => {
-    if (window.innerWidth < 768) return; // Ignore hover on mobile
+    if (!isDesktopViewport()) return;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     hoverTimeoutRef.current = setTimeout(() => {
-      setIsDesktopExpanded(true);
+      onDesktopHoverChange?.(true);
     }, 80);
   };
 
   const handleSidebarMouseLeave = () => {
-    if (window.innerWidth < 768) return;
+    if (!isDesktopViewport()) return;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     hoverTimeoutRef.current = setTimeout(() => {
-      setIsDesktopExpanded(false);
+      onDesktopHoverChange?.(false);
       setHoveredModule(null);
-    }, 140);
+    }, 160);
   };
+
+  const canViewSubtab = useCallback(
+    (subtabId: string) => {
+      if (!currentUser) return true;
+      if (subtabId === 'general-calendar' || subtabId === 'general-my-tasks') return true;
+      if (Array.isArray(currentUser.allowed_subtabs)) {
+        return currentUser.allowed_subtabs.includes(subtabId);
+      }
+      return Boolean(currentUser.is_admin);
+    },
+    [currentUser]
+  );
+
+  const canViewModule = useCallback(
+    (subtabIds: string[]) => {
+      if (!currentUser) return true;
+      return subtabIds.some((id) => canViewSubtab(id));
+    },
+    [currentUser, canViewSubtab]
+  );
+
+  // Fetch subtle actionable pending counts
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const canSeeAllMemos = canViewSubtab('tech-memos');
+    const canSeeMyMemos = canViewSubtab('tech-my-memos');
+    const canSeeTravelApprovals =
+      canViewSubtab('req-travel-allowance') &&
+      Boolean(
+        currentUser.is_admin ||
+          currentUser.allowed_subtabs?.includes('req-travel-allowance-approve')
+      );
+
+    const loadCounts = async () => {
+      let unattendedMemos = 0;
+      let myPendingMemos = 0;
+      let pendingTravelApprovals = 0;
+      let myPendingTasks = 0;
+
+      const tasks: Promise<void>[] = [];
+
+      tasks.push(
+        authFetch(`${API_BASE}/api/general/tasks/mine`, { signal })
+          .then((res) => (res.ok ? res.json() : []))
+          .then((assignedTasks: Array<{ status?: string }>) => {
+            if (!Array.isArray(assignedTasks)) return;
+            myPendingTasks = assignedTasks.filter(
+              (t) => String(t.status || '') !== 'Completed'
+            ).length;
+          })
+          .catch(() => {})
+      );
+
+      if (canSeeAllMemos || canSeeMyMemos) {
+        tasks.push(
+          authFetch(`${API_BASE}/api/technical/memos`, { signal })
+            .then((res) => (res.ok ? res.json() : []))
+            .then((memos: Array<{ status?: string; assigned_personnel?: string[] }>) => {
+              if (!Array.isArray(memos)) return;
+              if (canSeeAllMemos) {
+                unattendedMemos = memos.filter(
+                  (m) => String(m.status || '').toLowerCase() === 'unattended'
+                ).length;
+              }
+              if (canSeeMyMemos) {
+                const currentName = (currentUser.name || '').toLowerCase();
+                const currentUsername = (currentUser.username || '').toLowerCase();
+                myPendingMemos = memos.filter((m) => {
+                  const status = String(m.status || '').toLowerCase();
+                  if (status === 'attended' || status === 'paid') return false;
+                  const assigned = Array.isArray(m.assigned_personnel) ? m.assigned_personnel : [];
+                  return assigned.some((p) => {
+                    const pLower = p.toLowerCase();
+                    return (
+                      (currentName && pLower.includes(currentName)) ||
+                      (currentUsername && pLower.includes(currentUsername)) ||
+                      (currentName && currentName.includes(pLower))
+                    );
+                  });
+                }).length;
+              }
+            })
+            .catch(() => {})
+        );
+      }
+
+      if (canSeeTravelApprovals) {
+        tasks.push(
+          authFetch(`${API_BASE}/api/requests/travel-allowances`, {
+            signal,
+          })
+            .then((res) => (res.ok ? res.json() : []))
+            .then((requests: Array<{ status?: string }>) => {
+              if (!Array.isArray(requests)) return;
+              pendingTravelApprovals = requests.filter(
+                (r) => r.status === 'For Approval' || r.status === 'Resubmitted'
+              ).length;
+            })
+            .catch(() => {})
+        );
+      }
+
+      await Promise.all(tasks);
+
+      if (!signal.aborted) {
+        setPendingCounts({
+          unattendedMemos,
+          myPendingMemos,
+          pendingTravelApprovals,
+          myPendingTasks,
+        });
+      }
+    };
+
+    loadCounts();
+    window.addEventListener('focus', loadCounts);
+    window.addEventListener('sbu:tasks-updated', loadCounts);
+
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', loadCounts);
+      window.removeEventListener('sbu:tasks-updated', loadCounts);
+    };
+  }, [currentUser, currentSubTab, canViewSubtab]);
+
+  useEffect(() => {
+    if (!isMobileOpen || !onCloseMobile) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCloseMobile();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileOpen, onCloseMobile]);
 
   const toggleMobileModule = (moduleKey: string) => {
     setMobileOpenModules((prev) => ({
@@ -100,19 +276,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Determine if subsections are expanded
   const isModuleOpen = (moduleKey: string, mainTab: MainTab) => {
-    // Mobile mode: keep selected module open, or open if explicitly toggled in drawer
     if (isMobileOpen) {
       return currentTab === mainTab || !!mobileOpenModules[moduleKey];
     }
-    // Desktop mode: only expand when sidebar is hovered/expanded
     if (!isDesktopExpanded) return false;
 
-    // RULE 1: The currently selected section NEVER collapses!
     if (currentTab === mainTab) {
       return true;
     }
 
-    // RULE 2: If another module is hovered, expand it for easy preview/selection
     if (hoveredModule !== null) {
       return hoveredModule === moduleKey;
     }
@@ -120,7 +292,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return false;
   };
 
-  // Click handler that auto-closes on mobile
   const handleNavigate = (tab: MainTab, subTab?: SubTab) => {
     onSelectTab(tab, subTab);
     if (onCloseMobile) {
@@ -128,27 +299,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  const canViewSubtab = (subtabId: string) => {
-    if (!currentUser) return true;
-    if (currentUser.allowed_subtabs && currentUser.allowed_subtabs.length > 0) {
-      return currentUser.allowed_subtabs.includes(subtabId);
-    }
-    return currentUser.is_admin;
-  };
-
-  const canViewModule = (subtabIds: string[]) => {
-    if (!currentUser) return true;
-    if (currentUser.allowed_subtabs && currentUser.allowed_subtabs.length > 0) {
-      return subtabIds.some((id) => currentUser.allowed_subtabs.includes(id));
-    }
-    return currentUser.is_admin;
-  };
-
-  const techSubtabs = ['tech-alerts', 'tech-my-memos', 'tech-memos', 'tech-travels', 'tech-barangay', 'tech-tagging'];
-  const finSubtabs = ['fin-reports', 'fin-efficiency'];
+  const techSubtabs = ['tech-alerts', 'tech-my-memos', 'tech-memos', 'tech-movements', 'tech-travels', 'tech-barangay', 'tech-tagging'];
+  const finSubtabs = ['fin-reports', 'fin-load-collection'];
   const instSubtabs = ['inst-committee', 'inst-org', 'inst-policies', 'inst-resolutions', 'inst-highlights', 'inst-minutes', 'inst-nea'];
-  const reqSubtabs = ['req-travel-allowance', 'req-load-refunds'];
-  const genSubtabs = ['gen-projects'];
+  const reqSubtabs = ['req-travel-allowance'];
+  const genSubtabs = ['general-calendar', 'general-my-tasks'];
 
   const getFirstAllowedSubtab = (subtabs: string[], fallback: SubTab): SubTab => {
     const found = subtabs.find((s) => canViewSubtab(s));
@@ -157,61 +312,216 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const isExpanded = isMobileOpen || isDesktopExpanded;
 
+  const labelTransitionClass = `overflow-hidden whitespace-nowrap transition-[opacity,transform,max-width,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+    isExpanded
+      ? 'opacity-100 max-w-[180px] ml-2.5 translate-x-0'
+      : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
+  }`;
+
+  const getModuleButtonClass = (isActive: boolean) =>
+    `w-full flex items-center justify-start px-2.5 py-2 rounded-xl text-[13px] font-medium transition-colors group cursor-pointer ${
+      isActive
+        ? 'bg-teal-50/90 dark:bg-teal-950/50 border border-teal-200/70 dark:border-teal-500/30 text-teal-900 dark:text-teal-200 font-medium'
+        : 'text-slate-600 dark:text-slate-300 border border-transparent hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
+    }`;
+
+  const getModuleIconTileClass = (isActive: boolean) =>
+    `relative w-8 h-8 rounded-lg shrink-0 flex items-center justify-center transition-colors ${
+      isActive
+        ? 'bg-teal-600 text-white'
+        : 'bg-slate-100/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-200/70 dark:group-hover:bg-slate-700/80 group-hover:text-slate-700 dark:group-hover:text-slate-200'
+    }`;
+
+  const getSubItemClass = (isActive: boolean) =>
+    `w-full flex items-center justify-between gap-2 text-left py-1.5 px-3 rounded-lg text-[13px] transition-colors cursor-pointer ${
+      isActive
+        ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-semibold'
+        : 'font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+    }`;
+
+  const renderCountBadge = (count: number | undefined, active: boolean) => {
+    if (!count || count <= 0) return null;
+    return (
+      <span
+        className={`min-w-[18px] h-[18px] px-1.5 rounded-full text-[11px] font-semibold tabular-nums inline-flex items-center justify-center shrink-0 ${
+          active
+            ? 'bg-teal-100/90 dark:bg-teal-900/70 text-teal-800 dark:text-teal-200'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`}
+      >
+        {count > 99 ? '99+' : count}
+      </span>
+    );
+  };
+
+  const techBadgeCount = canViewSubtab('tech-memos')
+    ? pendingCounts.unattendedMemos
+    : canViewSubtab('tech-my-memos')
+      ? pendingCounts.myPendingMemos
+      : 0;
+
+  const reqBadgeCount = canViewSubtab('req-travel-allowance')
+    ? pendingCounts.pendingTravelApprovals
+    : 0;
+
+  const generalBadgeCount = pendingCounts.myPendingTasks;
+
+  const moduleConfigs: Array<SidebarModuleConfig & { visible: boolean }> = [
+    {
+      key: 'technical',
+      mainTab: 'technical',
+      label: 'Technical',
+      icon: Wrench,
+      fallbackSubTab: getFirstAllowedSubtab(techSubtabs, 'tech-alerts'),
+      visible: canViewModule(techSubtabs),
+      badgeCount: techBadgeCount,
+      subItems: [
+        { id: 'tech-alerts' as SubTab, label: 'Overview & Alerts' },
+        {
+          id: 'tech-my-memos' as SubTab,
+          label: 'My Service Memos',
+          badgeCount: pendingCounts.myPendingMemos,
+        },
+        {
+          id: 'tech-memos' as SubTab,
+          label: 'Service Memos',
+          badgeCount: pendingCounts.unattendedMemos,
+        },
+        { id: 'tech-movements' as SubTab, label: 'Unit Movement & Deployment' },
+        { id: 'tech-travels' as SubTab, label: 'Field Travel Scheduling' },
+        { id: 'tech-barangay' as SubTab, label: 'Barangay Visits' },
+        { id: 'tech-tagging' as SubTab, label: 'Active / Dormant Tagging' },
+      ].filter((item) => canViewSubtab(item.id)),
+    },
+    {
+      key: 'financial',
+      mainTab: 'financial',
+      label: 'Financial',
+      icon: TrendingUp,
+      fallbackSubTab: getFirstAllowedSubtab(finSubtabs, 'fin-reports'),
+      visible: canViewModule(finSubtabs),
+      subItems: [
+        { id: 'fin-reports' as SubTab, label: 'Monthly Reports' },
+        { id: 'fin-load-collection' as SubTab, label: 'Daily Load Collection' },
+      ].filter((item) => canViewSubtab(item.id)),
+    },
+    {
+      key: 'institutional',
+      mainTab: 'institutional',
+      label: 'Institutional',
+      icon: Landmark,
+      fallbackSubTab: getFirstAllowedSubtab(instSubtabs, 'inst-committee'),
+      visible: canViewModule(instSubtabs),
+      subItems: [
+        { id: 'inst-committee' as SubTab, label: 'Committee & Coordinators' },
+        { id: 'inst-org' as SubTab, label: 'Organizational Chart' },
+        { id: 'inst-highlights' as SubTab, label: 'Highlights & Milestones' },
+        { id: 'inst-minutes' as SubTab, label: 'Minutes of the Meeting' },
+        { id: 'inst-policies' as SubTab, label: 'Policies & Manuals' },
+        { id: 'inst-resolutions' as SubTab, label: 'Board Resolutions' },
+        { id: 'inst-nea' as SubTab, label: 'NEA Approvals' },
+      ].filter((item) => canViewSubtab(item.id)),
+    },
+    {
+      key: 'requests',
+      mainTab: 'requests',
+      label: 'Request and Approvals',
+      icon: ClipboardCheck,
+      fallbackSubTab: getFirstAllowedSubtab(reqSubtabs, 'req-travel-allowance'),
+      visible: canViewModule(reqSubtabs),
+      badgeCount: reqBadgeCount,
+      subItems: [
+        {
+          id: 'req-travel-allowance' as SubTab,
+          label: 'Travel Allowances',
+          badgeCount: pendingCounts.pendingTravelApprovals,
+        },
+      ].filter((item) => canViewSubtab(item.id)),
+    },
+    {
+      key: 'general',
+      mainTab: 'general',
+      label: 'General',
+      icon: Layers,
+      fallbackSubTab: getFirstAllowedSubtab(genSubtabs, 'general-calendar'),
+      visible: canViewModule(genSubtabs),
+      badgeCount: generalBadgeCount,
+      subItems: [
+        { id: 'general-calendar' as SubTab, label: 'Calendar' },
+        {
+          id: 'general-my-tasks' as SubTab,
+          label: 'My Assigned Tasks',
+          badgeCount: pendingCounts.myPendingTasks,
+        },
+      ].filter((item) => canViewSubtab(item.id)),
+    },
+    {
+      key: 'admin',
+      mainTab: 'admin',
+      label: 'Administration',
+      icon: ShieldCheck,
+      fallbackSubTab: 'admin-accounts',
+      sectionLabelBefore: 'System',
+      visible: Boolean(currentUser?.is_admin),
+      subItems: [
+        { id: 'admin-accounts', label: 'Accounts' },
+        { id: 'admin-categories', label: 'Personnel Category' },
+        { id: 'admin-batches-barangays', label: 'Project Batch and Barangay' },
+        { id: 'admin-allowance-rates', label: 'Travel Allowance Rates' },
+      ],
+    },
+  ];
+
   return (
     <>
       {/* ========================================================
-          MOBILE BACKDROP OVERLAY
-          Dims and blurs the main screen when mobile drawer is open
+          MOBILE / TABLET BACKDROP OVERLAY (< lg:)
          ======================================================== */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 md:hidden transition-opacity duration-200"
+          className="fixed inset-0 bg-slate-950/65 z-40 lg:hidden overscroll-contain transition-opacity duration-200"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
       )}
 
       {/* ========================================================
-          FIXED LAYOUT SPACER (Desktop Only)
-          Hidden on mobile so dashboard takes 100% of the screen.
-          On desktop, reserves 80px so main content never shifts.
-         ======================================================== */}
-      <div className="hidden md:block w-20 shrink-0 h-screen pointer-events-none" aria-hidden="true" />
-
-      {/* ========================================================
           RESPONSIVE SIDEBAR
-          Desktop: Hands-Free Auto-Hover Drawer (w-20 -> w-72)
-          Mobile: Slide-Over Touch Sheet (w-72 with backdrop)
+          Desktop (lg:): Auto-Hover + Pinnable Push Rail (lg:w-64 open / lg:w-20 collapsed)
+          Mobile / Tablet (< lg:): Slide-Over Touch Drawer (w-72 with backdrop)
          ======================================================== */}
       <aside
+        aria-label="Primary navigation"
         onMouseEnter={handleSidebarMouseEnter}
         onMouseLeave={handleSidebarMouseLeave}
-        className={`fixed top-0 left-0 h-dvh max-h-dvh md:h-screen md:max-h-screen z-50 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 select-none overflow-x-hidden touch-pan-y ${
-          /* Responsive positioning and width */
+        className={`fixed top-0 left-0 h-viewport z-50 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 select-none overflow-hidden touch-pan-y transition-[width,transform] lg:transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] motion-reduce:transition-none ${
           isMobileOpen
-            ? 'w-72 translate-x-0 shadow-2xl transition-transform duration-250 ease-out'
-            : '-translate-x-full md:translate-x-0'
+            ? 'w-72 translate-x-0 shadow-2xl'
+            : '-translate-x-full lg:translate-x-0'
         } ${
-          /* Desktop width and transition */
           isDesktopExpanded
-            ? 'md:w-72 md:shadow-2xl md:shadow-slate-950/20 dark:md:shadow-slate-950/70'
-            : 'md:w-20 md:shadow-none'
-        } md:transition-all md:duration-220 md:ease-[cubic-bezier(0.2,0,0,1)]`}
-        style={{ willChange: 'width, transform, box-shadow' }}
+            ? 'lg:w-64 lg:shadow-lg lg:shadow-slate-950/5 dark:lg:shadow-slate-950/40'
+            : 'lg:w-20 lg:shadow-none'
+        }`}
       >
         {/* ========================================================
-            BRAND HEADER: Logo Anchor + Title + Mobile Close Button
-            Locked to h-16 (64px) to perfectly align with top <header> border.
-            px-3 + p-2 anchors the 40px logo at X=20px, perfectly centered in the 80px column.
+            INTEGRATED BRAND HEADER
+            Amber accent reserved strictly for the SBU badge.
            ======================================================== */}
-        <div className="h-16 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 shrink-0 flex items-center justify-between px-3">
-          <div
-            className="flex items-center justify-start cursor-pointer overflow-hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
+        <div
+          className={`h-16 px-4 border-b border-slate-100 dark:border-slate-800 shrink-0 flex items-center ${
+            isExpanded ? 'justify-between gap-2' : 'justify-center'
+          }`}
+        >
+          <button
+            type="button"
+            className={`flex items-center min-w-0 text-left cursor-pointer rounded-xl py-1 px-1 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors ${
+              isExpanded ? '-ml-1' : 'justify-center'
+            }`}
             onClick={() => handleNavigate('home', 'overview')}
-            title="Return to Executive Dashboard"
+            aria-label="Return to Executive Dashboard"
           >
-            {/* Logo Anchor: Stays exactly at 20px from left edge, matching nav icons */}
-            <div className="w-10 h-10 rounded-full overflow-hidden shadow-sm ring-2 ring-amber-500/30 border border-teal-500/30 bg-white dark:bg-slate-800 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full overflow-hidden ring-1 ring-slate-200 dark:ring-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center shrink-0">
               <img
                 src="/dasureco-sbu-logo.png"
                 alt="DASURECO SBU Logo"
@@ -219,753 +529,165 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             </div>
 
-            {/* Brand Title: Expands smoothly to the right */}
-            <div
-              className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex flex-col ${
-                isExpanded
-                  ? 'opacity-100 max-w-[170px] ml-3 translate-x-0'
-                  : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <span className="font-bold text-slate-900 dark:text-white text-base tracking-tight truncate">
-                  DASURECO
-                </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                  SBU
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+            <div className={`${labelTransitionClass} flex flex-col min-w-0`}>
+              <span className="font-display font-bold text-slate-900 dark:text-white text-[15px] tracking-[-0.015em] leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
+                DASURECO
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight whitespace-nowrap overflow-hidden text-ellipsis">
                 Solar Business Unit
               </span>
             </div>
-          </div>
+          </button>
 
-          {/* Mobile Close Button (Visible only on mobile screens) */}
+          {/* Mobile/Tablet Close Button */}
           {isMobileOpen && (
             <button
+              type="button"
               onClick={onCloseMobile}
-              className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+              className="lg:hidden flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
               title="Close navigation"
               aria-label="Close navigation"
             >
-              <X size={18} />
+              <X size={17} strokeWidth={1.85} />
             </button>
           )}
         </div>
 
         {/* ========================================================
             NAVIGATION LIST
-            flex-1 min-h-0 ensures scrollability when all modules are expanded
            ======================================================== */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 pb-16 space-y-1.5 touch-pan-y">
-          {/* HOME / EXECUTIVE DASHBOARD */}
+        <nav
+          aria-label="Sidebar sections"
+          onMouseLeave={() => setHoveredModule(null)}
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 py-3 pb-16 space-y-1 touch-pan-y"
+        >
+          {/* HOME / EXECUTIVE DASHBOARD (Unified Teal Active State) */}
           {canViewSubtab('overview') && (
             <button
+              type="button"
               onClick={() => handleNavigate('home', 'overview')}
+              aria-label="Executive Dashboard"
+              className={getModuleButtonClass(currentTab === 'home')}
               onMouseEnter={() => setHoveredModule(null)}
-              className={`w-full flex items-center justify-start p-2 rounded-xl text-sm font-semibold transition-colors group ${
-                currentTab === 'home'
-                  ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-              }`}
-              title="Executive Dashboard"
             >
-              {/* Fixed Icon Anchor */}
-              <div
-                className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center transition-colors ${
-                  currentTab === 'home'
-                    ? 'bg-amber-500 text-white font-bold'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:text-amber-600 dark:group-hover:text-amber-400'
-                }`}
-              >
-                <LayoutDashboard size={18} />
+              <div className={getModuleIconTileClass(currentTab === 'home')}>
+                <LayoutDashboard size={17} strokeWidth={1.85} />
               </div>
 
-              {/* Label */}
-              <div
-                className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex-1 ${
-                  isExpanded
-                    ? 'opacity-100 max-w-[180px] ml-3 translate-x-0'
-                    : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-                }`}
-              >
-                <span className="truncate text-[13.5px] font-semibold">Executive Dashboard</span>
+              <div className={`${labelTransitionClass} flex-1 text-left`}>
+                <span className="whitespace-nowrap">Executive Dashboard</span>
               </div>
             </button>
           )}
 
-          <div className="pt-1.5 pb-0.5">
-            <div
-              className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out px-2 ${
-                isExpanded
-                  ? 'opacity-100 max-h-5'
-                  : 'opacity-0 max-h-0 pointer-events-none'
-              }`}
-            >
-              <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                Core Modules
-              </p>
-            </div>
+          {/* Core Modules Micro-Label */}
+          <div
+            className={`overflow-hidden whitespace-nowrap transition-[opacity,max-height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              isExpanded ? 'opacity-100 max-h-10' : 'opacity-0 max-h-0 pointer-events-none'
+            }`}
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 pt-4 pb-1.5 whitespace-nowrap overflow-hidden">
+              Core Modules
+            </p>
           </div>
 
-          {/* ========================================================
-              MODULE 1: TECHNICAL
-             ======================================================== */}
-          {canViewModule(techSubtabs) && (
-            <div
-              className="space-y-1"
-              onMouseEnter={() => setHoveredModule('technical')}
-            >
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 768) {
-                    toggleMobileModule('technical');
-                  } else {
-                    handleNavigate('technical', getFirstAllowedSubtab(techSubtabs, 'tech-alerts'));
-                  }
-                }}
-                className={`w-full flex items-center justify-start p-2 rounded-xl text-sm font-semibold transition-colors group ${
-                  currentTab === 'technical'
-                    ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-500/30'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Technical Module"
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center transition-colors ${
-                    currentTab === 'technical'
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:text-teal-600 dark:group-hover:text-teal-400'
-                  }`}
-                >
-                  <Wrench size={18} />
-                </div>
+          {/* CORE & SYSTEM MODULES */}
+          {moduleConfigs
+            .filter((m) => m.visible)
+            .map((mod) => {
+              const Icon = mod.icon;
+              const isActiveModule = currentTab === mod.mainTab;
+              const open = isModuleOpen(mod.key, mod.mainTab);
+              const showExpandedAggregateBadge = isExpanded && !open && Boolean(mod.badgeCount && mod.badgeCount > 0);
+              const showCollapsedRailBadge = !isExpanded && Boolean(mod.badgeCount && mod.badgeCount > 0);
 
-                <div
-                  className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex items-center justify-between flex-1 ${
-                    isExpanded
-                      ? 'opacity-100 max-w-[180px] ml-3 translate-x-0'
-                      : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-                  }`}
-                >
-                  <span className="truncate text-[13.5px] font-semibold">Technical</span>
-                  <ChevronRight
-                    size={15}
-                    className={`transition-transform duration-200 shrink-0 ${
-                      isModuleOpen('technical', 'technical')
-                        ? 'rotate-90 text-teal-600 dark:text-teal-400'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  />
-                </div>
-              </button>
-
-              {/* Sub-Items: CSS Grid 60fps auto-hover / touch-expand */}
-              <div
-                className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                  isModuleOpen('technical', 'technical')
-                    ? 'grid-rows-[1fr]'
-                    : 'grid-rows-[0fr]'
-                }`}
-              >
-                <div className="overflow-hidden space-y-0.5 ml-5 border-l-2 border-slate-200 dark:border-slate-800 pl-2.5 text-xs font-medium">
-                  {canViewSubtab('tech-alerts') && (
-                    <button
-                      onClick={() => handleNavigate('technical', 'tech-alerts')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'technical' && currentSubTab === 'tech-alerts'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
+              return (
+                <React.Fragment key={mod.key}>
+                  {mod.sectionLabelBefore && (
+                    <div
+                      className={`overflow-hidden whitespace-nowrap transition-[opacity,max-height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                        isExpanded ? 'opacity-100 max-h-10' : 'opacity-0 max-h-2 pointer-events-none'
                       }`}
                     >
-                      <span className="truncate block">Overview & Alerts</span>
-                    </button>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 pt-4 pb-1.5 whitespace-nowrap overflow-hidden">
+                        {mod.sectionLabelBefore}
+                      </p>
+                    </div>
                   )}
 
-                  {canViewSubtab('tech-my-memos') && (
-                    <button
-                      onClick={() => handleNavigate('technical', 'tech-my-memos')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'technical' && currentSubTab === 'tech-my-memos'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">My Service Memos</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('tech-memos') && (
-                    <button
-                      onClick={() => handleNavigate('technical', 'tech-memos')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'technical' && currentSubTab === 'tech-memos'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Service Memos</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('tech-travels') && (
-                    <button
-                      onClick={() => handleNavigate('technical', 'tech-travels')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'technical' && currentSubTab === 'tech-travels'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Schedule of Travels</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('tech-barangay') && (
-                    <button
-                      onClick={() => handleNavigate('technical', 'tech-barangay')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'technical' && currentSubTab === 'tech-barangay'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Barangay Visits</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('tech-tagging') && (
-                    <button
-                      onClick={() => handleNavigate('technical', 'tech-tagging')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'technical' && currentSubTab === 'tech-tagging'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Active / Dormant Tagging</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              MODULE 2: FINANCIAL
-             ======================================================== */}
-          {canViewModule(finSubtabs) && (
-            <div
-              className="space-y-1"
-              onMouseEnter={() => setHoveredModule('financial')}
-            >
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 768) {
-                    toggleMobileModule('financial');
-                  } else {
-                    handleNavigate('financial', getFirstAllowedSubtab(finSubtabs, 'fin-reports'));
-                  }
-                }}
-                className={`w-full flex items-center justify-start p-2 rounded-xl text-sm font-semibold transition-colors group ${
-                  currentTab === 'financial'
-                    ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-500/30'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Financial Module"
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center transition-colors ${
-                    currentTab === 'financial'
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:text-teal-600 dark:group-hover:text-teal-400'
-                  }`}
-                >
-                  <TrendingUp size={18} />
-                </div>
-
-                <div
-                  className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex items-center justify-between flex-1 ${
-                    isExpanded
-                      ? 'opacity-100 max-w-[180px] ml-3 translate-x-0'
-                      : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-                  }`}
-                >
-                  <span className="truncate text-[13.5px] font-semibold">Financial</span>
-                  <ChevronRight
-                    size={15}
-                    className={`transition-transform duration-200 shrink-0 ${
-                      isModuleOpen('financial', 'financial')
-                        ? 'rotate-90 text-teal-600 dark:text-teal-400'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  />
-                </div>
-              </button>
-
-              {/* Financial Sub-Items */}
-              <div
-                className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                  isModuleOpen('financial', 'financial')
-                    ? 'grid-rows-[1fr]'
-                    : 'grid-rows-[0fr]'
-                }`}
-              >
-                <div className="overflow-hidden space-y-0.5 ml-5 border-l-2 border-slate-200 dark:border-slate-800 pl-2.5 text-xs font-medium">
-                  {canViewSubtab('fin-reports') && (
-                    <button
-                      onClick={() => handleNavigate('financial', 'fin-reports')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'financial' && currentSubTab === 'fin-reports'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Monthly Reports</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('fin-efficiency') && (
-                    <button
-                      onClick={() => handleNavigate('financial', 'fin-efficiency')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'financial' && currentSubTab === 'fin-efficiency'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Collection Efficiency</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              MODULE 3: INSTITUTIONAL
-             ======================================================== */}
-          {canViewModule(instSubtabs) && (
-            <div
-              className="space-y-1"
-              onMouseEnter={() => setHoveredModule('institutional')}
-            >
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 768) {
-                    toggleMobileModule('institutional');
-                  } else {
-                    handleNavigate('institutional', getFirstAllowedSubtab(instSubtabs, 'inst-committee'));
-                  }
-                }}
-                className={`w-full flex items-center justify-start p-2 rounded-xl text-sm font-semibold transition-colors group ${
-                  currentTab === 'institutional'
-                    ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-500/30'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Institutional Module"
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center transition-colors ${
-                    currentTab === 'institutional'
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:text-teal-600 dark:group-hover:text-teal-400'
-                  }`}
-                >
-                  <Landmark size={18} />
-                </div>
-
-                <div
-                  className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex items-center justify-between flex-1 ${
-                    isExpanded
-                      ? 'opacity-100 max-w-[180px] ml-3 translate-x-0'
-                      : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-                  }`}
-                >
-                  <span className="truncate text-[13.5px] font-semibold">Institutional</span>
-                  <ChevronRight
-                    size={15}
-                    className={`transition-transform duration-200 shrink-0 ${
-                      isModuleOpen('institutional', 'institutional')
-                        ? 'rotate-90 text-teal-600 dark:text-teal-400'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  />
-                </div>
-              </button>
-
-              {/* Institutional Sub-Items */}
-              <div
-                className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                  isModuleOpen('institutional', 'institutional')
-                    ? 'grid-rows-[1fr]'
-                    : 'grid-rows-[0fr]'
-                }`}
-              >
-                <div className="overflow-hidden space-y-0.5 ml-5 border-l-2 border-slate-200 dark:border-slate-800 pl-2.5 text-xs font-medium">
-                  {canViewSubtab('inst-committee') && (
-                    <button
-                      onClick={() => handleNavigate('institutional', 'inst-committee')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'institutional' && currentSubTab === 'inst-committee'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Committee & Coordinators</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('inst-org') && (
-                    <button
-                      onClick={() => handleNavigate('institutional', 'inst-org')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'institutional' && currentSubTab === 'inst-org'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Organizational Chart</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('inst-highlights') && (
-                    <button
-                      onClick={() => handleNavigate('institutional', 'inst-highlights')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'institutional' && currentSubTab === 'inst-highlights'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Highlights & Milestones</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('inst-minutes') && (
-                    <button
-                      onClick={() => handleNavigate('institutional', 'inst-minutes')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'institutional' && currentSubTab === 'inst-minutes'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Minutes of the Meeting</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('inst-policies') && (
-                    <button
-                      onClick={() => handleNavigate('institutional', 'inst-policies')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'institutional' && currentSubTab === 'inst-policies'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Policies & Manuals</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('inst-resolutions') && (
-                    <button
-                      onClick={() => handleNavigate('institutional', 'inst-resolutions')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'institutional' && currentSubTab === 'inst-resolutions'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Board Resolutions</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('inst-nea') && (
-                    <button
-                      onClick={() => handleNavigate('institutional', 'inst-nea')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'institutional' && currentSubTab === 'inst-nea'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">NEA Approvals</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              MODULE 4: REQUEST AND APPROVAL
-             ======================================================== */}
-          {canViewModule(reqSubtabs) && (
-            <div
-              className="space-y-1"
-              onMouseEnter={() => setHoveredModule('requests')}
-            >
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 768) {
-                    toggleMobileModule('requests');
-                  } else {
-                    handleNavigate('requests', getFirstAllowedSubtab(reqSubtabs, 'req-travel-allowance'));
-                  }
-                }}
-                className={`w-full flex items-center justify-start p-2 rounded-xl text-sm font-semibold transition-colors group ${
-                  currentTab === 'requests'
-                    ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-500/30'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Request and Approval"
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center transition-colors ${
-                    currentTab === 'requests'
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:text-teal-600 dark:group-hover:text-teal-400'
-                  }`}
-                >
-                  <ClipboardCheck size={18} />
-                </div>
-
-                <div
-                  className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex items-center justify-between flex-1 ${
-                    isExpanded
-                      ? 'opacity-100 max-w-[180px] ml-3 translate-x-0'
-                      : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-                  }`}
-                >
-                  <span className="truncate text-[13.5px] font-semibold">Request and Approval</span>
-                  <ChevronRight
-                    size={15}
-                    className={`transition-transform duration-200 shrink-0 ${
-                      isModuleOpen('requests', 'requests')
-                        ? 'rotate-90 text-teal-600 dark:text-teal-400'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  />
-                </div>
-              </button>
-
-              {/* Request and Approval Sub-Items */}
-              <div
-                className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                  isModuleOpen('requests', 'requests')
-                    ? 'grid-rows-[1fr]'
-                    : 'grid-rows-[0fr]'
-                }`}
-              >
-                <div className="overflow-hidden space-y-0.5 ml-5 border-l-2 border-slate-200 dark:border-slate-800 pl-2.5 text-xs font-medium">
-                  {canViewSubtab('req-travel-allowance') && (
-                    <button
-                      onClick={() => handleNavigate('requests', 'req-travel-allowance')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'requests' && currentSubTab === 'req-travel-allowance'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Travel Allowances</span>
-                    </button>
-                  )}
-
-                  {canViewSubtab('req-load-refunds') && (
-                    <button
-                      onClick={() => handleNavigate('requests', 'req-load-refunds')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'requests' && currentSubTab === 'req-load-refunds'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">Load Refunds</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              MODULE 5: GENERAL
-             ======================================================== */}
-          {canViewModule(genSubtabs) && (
-            <div
-              className="space-y-1"
-              onMouseEnter={() => setHoveredModule('general')}
-            >
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 768) {
-                    toggleMobileModule('general');
-                  } else {
-                    handleNavigate('general', getFirstAllowedSubtab(genSubtabs, 'gen-projects'));
-                  }
-                }}
-                className={`w-full flex items-center justify-start p-2 rounded-xl text-sm font-semibold transition-colors group ${
-                  currentTab === 'general'
-                    ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-500/30'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="General Module"
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center transition-colors ${
-                    currentTab === 'general'
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:text-teal-600 dark:group-hover:text-teal-400'
-                  }`}
-                >
-                  <Layers size={18} />
-                </div>
-
-                <div
-                  className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex items-center justify-between flex-1 ${
-                    isExpanded
-                      ? 'opacity-100 max-w-[180px] ml-3 translate-x-0'
-                      : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-                  }`}
-                >
-                  <span className="truncate text-[13.5px] font-semibold">General</span>
-                  <ChevronRight
-                    size={15}
-                    className={`transition-transform duration-200 shrink-0 ${
-                      isModuleOpen('general', 'general')
-                        ? 'rotate-90 text-teal-600 dark:text-teal-400'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  />
-                </div>
-              </button>
-
-              {/* General Sub-Items */}
-              <div
-                className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                  isModuleOpen('general', 'general')
-                    ? 'grid-rows-[1fr]'
-                    : 'grid-rows-[0fr]'
-                }`}
-              >
-                <div className="overflow-hidden space-y-0.5 ml-5 border-l-2 border-slate-200 dark:border-slate-800 pl-2.5 text-xs font-medium">
-                  {canViewSubtab('gen-projects') && (
-                    <button
-                      onClick={() => handleNavigate('general', 'gen-projects')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                        currentTab === 'general' && currentSubTab === 'gen-projects'
-                          ? 'text-teal-700 dark:text-teal-300 bg-teal-500/10 dark:bg-teal-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-teal-600 dark:before:bg-teal-400 before:rounded-full'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                      }`}
-                    >
-                      <span className="truncate block">History of Projects</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              MODULE 6: ADMINISTRATION (Admin Only)
-             ======================================================== */}
-          {currentUser?.is_admin && (
-            <div
-              className="pt-2 border-t border-slate-100 dark:border-slate-800/70 space-y-1"
-              onMouseEnter={() => setHoveredModule('admin')}
-            >
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 768) {
-                    toggleMobileModule('admin');
-                  } else {
-                    handleNavigate('admin', 'admin-accounts');
-                  }
-                }}
-                className={`w-full flex items-center justify-start p-2 rounded-xl text-sm font-semibold transition-colors group ${
-                  currentTab === 'admin'
-                    ? 'bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
-                }`}
-                title="Personnel Administration & RBAC"
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center transition-colors ${
-                    currentTab === 'admin'
-                      ? 'bg-amber-600 text-white font-bold'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:text-amber-600 dark:group-hover:text-amber-400'
-                  }`}
-                >
-                  <ShieldCheck size={18} />
-                </div>
-
-                <div
-                  className={`overflow-hidden whitespace-nowrap transition-all duration-200 ease-out flex items-center justify-between flex-1 ${
-                    isExpanded
-                      ? 'opacity-100 max-w-[180px] ml-3 translate-x-0'
-                      : 'opacity-0 max-w-0 ml-0 -translate-x-2 pointer-events-none'
-                  }`}
-                >
-                  <span className="truncate text-[13.5px] font-semibold">Administration</span>
-                  <ChevronRight
-                    size={15}
-                    className={`transition-transform duration-200 shrink-0 ${
-                      isModuleOpen('admin', 'admin')
-                        ? 'rotate-90 text-amber-600 dark:text-amber-400'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  />
-                </div>
-              </button>
-
-              {/* Administration Sub-Items */}
-              <div
-                className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                  isModuleOpen('admin', 'admin')
-                    ? 'grid-rows-[1fr]'
-                    : 'grid-rows-[0fr]'
-                }`}
-              >
-                <div className="overflow-hidden space-y-0.5 ml-5 border-l-2 border-slate-200 dark:border-slate-800 pl-2.5 text-xs font-medium">
-                  <button
-                    onClick={() => handleNavigate('admin', 'admin-accounts')}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                      currentTab === 'admin' && currentSubTab === 'admin-accounts'
-                        ? 'text-amber-700 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-amber-600 dark:before:bg-amber-400 before:rounded-full'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                    }`}
+                  <div
+                    className="space-y-1"
+                    onMouseEnter={() => setHoveredModule(mod.key)}
                   >
-                    <span className="truncate block">Accounts</span>
-                  </button>
+                    <button
+                      type="button"
+                      aria-label={mod.label}
+                      aria-expanded={isExpanded ? open : undefined}
+                      onClick={() => {
+                        if (!isDesktopViewport()) {
+                          toggleMobileModule(mod.key);
+                        } else {
+                          handleNavigate(mod.mainTab, mod.fallbackSubTab);
+                        }
+                      }}
+                      className={getModuleButtonClass(isActiveModule)}
+                    >
+                      <div className={getModuleIconTileClass(isActiveModule)}>
+                        <Icon size={17} strokeWidth={1.85} />
+                        {showCollapsedRailBadge && (
+                          <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold leading-none tabular-nums flex items-center justify-center bg-teal-600 text-white ring-2 ring-white dark:ring-slate-900">
+                            {mod.badgeCount! > 99 ? '99+' : mod.badgeCount}
+                          </span>
+                        )}
+                      </div>
 
-                  <button
-                    onClick={() => handleNavigate('admin', 'admin-categories')}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                      currentTab === 'admin' && currentSubTab === 'admin-categories'
-                        ? 'text-amber-700 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-amber-600 dark:before:bg-amber-400 before:rounded-full'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                    }`}
-                  >
-                    <span className="truncate block">Personnel Category</span>
-                  </button>
+                      <div className={`${labelTransitionClass} flex items-center justify-between gap-1.5 flex-1 min-w-0`}>
+                        <span className="whitespace-nowrap overflow-hidden">{mod.label}</span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {showExpandedAggregateBadge &&
+                            renderCountBadge(mod.badgeCount, isActiveModule)}
+                          <ChevronRight
+                            strokeWidth={2}
+                            className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${
+                              open
+                                ? 'rotate-90 text-teal-600 dark:text-teal-400'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    </button>
 
-                  <button
-                    onClick={() => handleNavigate('admin', 'admin-batches-barangays')}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-all relative ${
-                      currentTab === 'admin' && currentSubTab === 'admin-batches-barangays'
-                        ? 'text-amber-700 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/15 font-bold before:absolute before:-left-[12px] before:top-1/2 before:-translate-y-1/2 before:w-[2.5px] before:h-4 before:bg-amber-600 dark:before:bg-amber-400 before:rounded-full'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/50 font-medium'
-                    }`}
-                  >
-                    <span className="truncate block">Project Batch and Barangay</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+                    {/* Sub-Items: Aligned CSS Grid Accordion */}
+                    <div
+                      className={`grid transition-[grid-template-rows] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                        open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] pointer-events-none'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="ml-[26px] border-l border-slate-200 dark:border-slate-800 pl-2.5 mt-1 space-y-0.5">
+                          {mod.subItems.map((sub) => {
+                            const isSubActive = isActiveModule && currentSubTab === sub.id;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => handleNavigate(mod.mainTab, sub.id)}
+                                className={getSubItemClass(isSubActive)}
+                              >
+                                <span className="whitespace-nowrap overflow-hidden text-ellipsis">{sub.label}</span>
+                                {renderCountBadge(sub.badgeCount, isSubActive)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </React.Fragment>
+              );
+            })}
+        </nav>
       </aside>
     </>
   );

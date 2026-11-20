@@ -1,163 +1,183 @@
-export interface Project {
-  id: string;
-  name: string;
-  location: string;
-  capacity_kwp: number;
-  date_implemented: string;
-  batch: string;
-  status: string;
-  active_mco_count: number;
-  active_agents: number;
-  collection_efficiency: number;
+export interface ExecutiveFinancialSeriesPoint {
+  period: string;
+  label: string;
+  revenues: number;
+  expenses: number;
+  net_surplus: number;
 }
 
-export interface ServiceMemo {
-  id: string;
-  memo_number: string;
-  title: string;
-  incident_description: string;
-  location: string;
-  reported_by: string;
-  reported_date: string;
-  status: 'Unattended' | 'Attended';
-  severity: 'High' | 'Medium' | 'Low';
-  assigned_technician: string;
-  resolution_notes?: string;
+export interface ExecutiveLoadCategoryBreakdown {
+  category: string;
+  amount: number;
+  count: number;
+  share_pct: number;
 }
 
-export interface TravelSchedule {
-  id: string;
-  title: string;
-  destination: string;
-  barangay: string;
-  departure_date: string;
-  return_date: string;
-  team_members: string[];
-  purpose: string;
-  status: 'Scheduled' | 'In Progress' | 'Completed';
+export interface ExecutiveLoadTrendPoint {
+  key: string;
+  label: string;
+  amount: number;
+  count: number;
 }
 
-export interface BarangayVisit {
-  id: string;
+export interface ExecutiveLoadRemittanceSummary {
+  total_amount: number;
+  total_count: number;
+  mtd_amount: number;
+  mtd_count: number;
+  ytd_amount: number;
+  trend_granularity: 'day' | 'month' | string;
+  categories: ExecutiveLoadCategoryBreakdown[];
+  trend_points: ExecutiveLoadTrendPoint[];
+}
+
+export interface ExecutiveFinancialSummary {
+  has_reports_access: boolean;
+  has_load_access: boolean;
+  latest_period: string | null;
+  latest_label: string | null;
+  latest_revenues_actual: number;
+  latest_expenses_actual: number;
+  latest_net_surplus_actual: number;
+  ytd_revenues: number;
+  ytd_expenses: number;
+  ytd_net_surplus: number;
+  reconciled: boolean | null;
+  gl_account_count: number;
+  reports_count: number;
+  mtd_load_collection: number;
+  mtd_load_count: number;
+  ytd_load_collection: number;
+  monthly_series: ExecutiveFinancialSeriesPoint[];
+  load_remittance: ExecutiveLoadRemittanceSummary | null;
+}
+
+export interface ExecutiveMemosSummary {
+  total: number;
+  unattended: number;
+  in_progress: number;
+  attended: number;
+  paid: number;
+  closed: number;
+  resolution_rate_pct: number;
+  oldest_unattended_days: number | null;
+  findings: {
+    operational: number;
+    tampered: number;
+    replacement: number;
+    battery_replacement: number;
+    unit_replacement: number;
+    fire_damaged: number;
+    other: number;
+  };
+}
+
+export interface ExecutiveMovementsSummary {
+  total: number;
+  pending: number;
+  completed: number;
+  verified: number;
+}
+
+export interface ExecutiveBarangayDormantItem {
   barangay: string;
   municipality: string;
-  visit_date: string;
-  coordinator: string;
-  purpose: string;
-  mco_count_visited: number;
-  key_findings: string;
-  status: 'Completed' | 'Pending Action';
+  dormant_count: number;
+  expired_count: number;
+  active_count: number;
 }
 
-export interface McoAccount {
+export interface ExecutiveMcoSummary {
+  has_snapshot: boolean;
+  latest_period: string | null;
+  active: number;
+  expired: number;
+  dormant: number;
+  never_loaded: number;
+  total: number;
+  active_rate_pct: number;
+  dormant_mom_delta: number | null;
+  top_dormant_barangays: ExecutiveBarangayDormantItem[];
+}
+
+export interface ExecutiveBarangayCoverageSummary {
+  current_year: number;
+  current_quarter: string;
+  total_registered: number;
+  visited_this_quarter: number;
+  unvisited_count: number;
+  coverage_pct: number;
+  unvisited_sample: string[];
+}
+
+export interface ExecutiveTechnicalSummary {
+  memos: ExecutiveMemosSummary | null;
+  movements: ExecutiveMovementsSummary | null;
+  mco_snapshot: ExecutiveMcoSummary | null;
+  barangay_coverage: ExecutiveBarangayCoverageSummary | null;
+}
+
+export interface ExecutiveApprovalsSummary {
+  pending_count: number;
+  pending_total_amount: number;
+  approved_unpaid_count: number;
+  disbursed_mtd_count: number;
+  is_org_wide: boolean;
+}
+
+export interface ExecutiveScheduleItem {
   id: string;
-  account_number: string;
-  full_name: string;
-  barangay: string;
-  municipality: string;
-  project_batch: string;
-  project_name: string;
-  system_type: string;
-  status: 'Active' | 'Dormant';
-  monthly_due: number;
-  outstanding_balance: number;
-  last_payment_date: string;
-  agent_assigned: string;
-}
-
-export interface FinancialRecord {
-  line_item: string;
-  y2024: number;
-  y2025: number;
-  y2026: number;
-  monthly_2026: number[];
-}
-
-export interface FinancialReport {
-  income_statement: FinancialRecord[];
-  balance_sheet: FinancialRecord[];
-  cash_flows: FinancialRecord[];
-}
-
-export interface BatchEfficiency {
-  batch_name: string;
-  collection_rate: number;
-  target_rate: number;
-  billed_amount: number;
-  collected_amount: number;
-  active_accounts: number;
-}
-
-export interface AreaEfficiency {
-  area_name: string;
-  batch_name: string;
-  collection_rate: number;
-  billed_amount: number;
-  collected_amount: number;
-}
-
-export interface MonthlyTrend {
-  month: string;
-  rate: number;
-  target: number;
-  billed: number;
-  collected: number;
-}
-
-export interface YearlyTrend {
-  year: string;
-  rate: number;
-  billed: number;
-  collected: number;
-}
-
-export interface CollectionEfficiencyData {
-  overall_efficiency: number;
-  overall_target: number;
-  per_batch: BatchEfficiency[];
-  per_area: AreaEfficiency[];
-  trend_12m: MonthlyTrend[];
-  trend_3y: YearlyTrend[];
-}
-
-export interface CommitteeMember {
-  id: string;
-  name: string;
-  role: string;
-  department: string;
-  contact: string;
-  email: string;
-}
-
-export interface SbuCoordinator {
-  id: string;
-  name: string;
-  assigned_area: string;
-  batches_covered: string[];
-  contact: string;
-  total_mcos: number;
-  status: string;
-  last_visited_date: string;
-}
-
-export interface InstitutionalDoc {
-  id: string;
-  category: 'Minutes' | 'Policy' | 'Resolution' | 'NEA Approval' | 'Highlight';
   title: string;
-  reference_no: string;
+  category: string;
+  color: string;
   date: string;
-  summary: string;
+  is_all_day: boolean;
+  start_time: string;
+  end_time: string;
   status: string;
-  download_url?: string;
+}
+
+export interface ExecutiveScheduleSummary {
+  upcoming_14d_count: number;
+  pending_14d_count: number;
+  window_start: string;
+  window_end: string;
+  upcoming_events: ExecutiveScheduleItem[];
+}
+
+export interface ExecutivePersonnelSummary {
+  active_count: number;
+  total_count: number;
+}
+
+export interface ExecutiveInstitutionalCategoryCount {
+  category: string;
+  label: string;
+  subtab: string;
+  count: number;
+}
+
+export interface ExecutiveInstitutionalPdfItem {
+  id: string;
+  category: string;
+  category_label: string;
+  subtab: string;
+  title: string;
+  date_issued: string;
+}
+
+export interface ExecutiveInstitutionalSummary {
+  total_docs: number;
+  category_counts: ExecutiveInstitutionalCategoryCount[];
+  recent_pdfs: ExecutiveInstitutionalPdfItem[];
 }
 
 export interface ExecutiveSummary {
-  total_collection_efficiency: number;
-  collection_trend_12m: MonthlyTrend[];
-  total_active_projects: number;
-  total_active_agents: number;
-  total_active_mco: number;
-  unattended_service_memos: number;
-  unvisited_agents: number;
-  dormant_accounts: number;
+  synced_at: string;
+  financial: ExecutiveFinancialSummary | null;
+  technical: ExecutiveTechnicalSummary | null;
+  approvals: ExecutiveApprovalsSummary | null;
+  schedule: ExecutiveScheduleSummary;
+  personnel: ExecutivePersonnelSummary;
+  institutional: ExecutiveInstitutionalSummary | null;
 }
