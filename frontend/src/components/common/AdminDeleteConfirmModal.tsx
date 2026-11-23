@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, AlertTriangle, Loader2, Lock, Trash2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Eye, EyeOff, Loader2, Lock, Trash2, X } from 'lucide-react';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { IconBox } from './IconBox';
 
@@ -11,6 +11,8 @@ interface AdminDeleteConfirmModalProps {
   subtitle?: string;
   warningMessage: string;
   confirmLabel?: string;
+  passwordLabel?: string;
+  allowPasswordVisibility?: boolean;
   onClose: () => void;
   onConfirmDelete: (adminPassword: string) => Promise<void>;
 }
@@ -22,6 +24,8 @@ const AdminDeleteFormBody: React.FC<{
   subtitle?: string;
   warningMessage: string;
   confirmLabel: string;
+  passwordLabel: string;
+  allowPasswordVisibility: boolean;
   submitting: boolean;
   setSubmitting: (v: boolean) => void;
   onClose: () => void;
@@ -33,34 +37,41 @@ const AdminDeleteFormBody: React.FC<{
   subtitle,
   warningMessage,
   confirmLabel,
+  passwordLabel,
+  allowPasswordVisibility,
   submitting,
   setSubmitting,
   onClose,
   onConfirmDelete,
 }) => {
   const pwInputId = useId();
+  const submissionInFlight = useRef(false);
   const [adminPassword, setAdminPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || submissionInFlight.current) return;
     const trimmed = adminPassword.trim();
     if (!trimmed) {
       setError('Admin authorization password is required.');
       return;
     }
 
+    submissionInFlight.current = true;
     setSubmitting(true);
     setError(null);
     try {
       await onConfirmDelete(trimmed);
+      setAdminPassword('');
       onClose();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Invalid admin authorization password.'
       );
     } finally {
+      submissionInFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -121,24 +132,42 @@ const AdminDeleteFormBody: React.FC<{
           >
             <span className="flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5 text-slate-400" strokeWidth={2} />
-              Admin Authorization Password
+              {passwordLabel}
             </span>
             <span className="text-[10px] text-slate-400">Required to delete</span>
           </label>
-          <input
-            id={pwInputId}
-            type="password"
-            autoFocus
-            value={adminPassword}
-            onChange={(e) => {
-              setAdminPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder="Enter admin password to authorize deletion"
-            className="w-full px-3.5 py-2 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-rose-500"
-          />
+          <div className="relative">
+            <input
+              id={pwInputId}
+              type={showPassword ? 'text' : 'password'}
+              autoFocus
+              autoComplete="current-password"
+              required
+              readOnly={submitting}
+              aria-invalid={!!error}
+              aria-describedby={error ? `${pwInputId}-error` : undefined}
+              value={adminPassword}
+              onChange={(e) => {
+                setAdminPassword(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="Enter admin password to authorize deletion"
+              className={`w-full px-3.5 py-2 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-rose-500 ${allowPasswordVisibility ? 'pr-10' : ''}`}
+            />
+            {allowPasswordVisibility && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Hide administrator password' : 'Show administrator password'}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-50"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            )}
+          </div>
           {error && (
-            <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+            <p id={`${pwInputId}-error`} role="alert" className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               {error}
             </p>
@@ -156,7 +185,7 @@ const AdminDeleteFormBody: React.FC<{
           </button>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !adminPassword.trim()}
             className="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             {submitting ? (
@@ -179,6 +208,8 @@ export const AdminDeleteConfirmModal: React.FC<AdminDeleteConfirmModalProps> = (
   subtitle,
   warningMessage,
   confirmLabel = 'Delete Permanently',
+  passwordLabel = 'Admin Authorization Password',
+  allowPasswordVisibility = false,
   onClose,
   onConfirmDelete,
 }) => {
@@ -240,6 +271,8 @@ export const AdminDeleteConfirmModal: React.FC<AdminDeleteConfirmModalProps> = (
           subtitle={subtitle}
           warningMessage={warningMessage}
           confirmLabel={confirmLabel}
+          passwordLabel={passwordLabel}
+          allowPasswordVisibility={allowPasswordVisibility}
           submitting={submitting}
           setSubmitting={setSubmitting}
           onClose={onClose}

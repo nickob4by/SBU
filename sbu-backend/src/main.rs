@@ -11876,10 +11876,13 @@ async fn delete_personnel(
     Path(id): Path<String>,
     State(state): State<Arc<RwLock<AppState>>>,
     auth: AuthenticatedUser,
+    headers: HeaderMap,
+    body: Bytes,
 ) -> Result<StatusCode, (StatusCode, Json<serde_json::Value>)> {
-    auth.require_admin()?;
+    let actor = auth.require_admin()?;
     let pending_personnel = {
         let mut app = state.write().unwrap_or_else(|e| e.into_inner());
+        verify_admin_delete_password(&app, actor, &headers, &body)?;
 
         let Some(pos) = app.personnel_accounts.iter().position(|u| u.id == id) else {
             return Err((
@@ -11894,7 +11897,7 @@ async fn delete_personnel(
                 Json(serde_json::json!({ "error": "Primary administrator account cannot be deleted." })),
             ));
         }
-        if app.personnel_accounts[pos].id == auth.0.id {
+        if app.personnel_accounts[pos].id == actor.id {
             return Err((
                 StatusCode::FORBIDDEN,
                 Json(serde_json::json!({ "error": "You cannot delete your own active administrator account." })),
@@ -12957,6 +12960,157 @@ mod tests {
             .await
             .unwrap();
         serde_json::from_slice(&bytes).unwrap()
+    }
+
+    #[tokio::test]
+    async fn personnel_delete_requires_current_admin_password_and_preserves_protected_accounts() {
+        let pool = db::open_sqlite_in_memory().await.unwrap();
+        let mut initial = seed_data();
+        let primary = initial
+            .personnel_accounts
+            .iter()
+            .find(|user| user.username == "admin")
+            .unwrap()
+            .clone();
+        let target = initial
+            .personnel_accounts
+            .iter()
+            .find(|user| !user.is_admin)
+            .unwrap()
+            .clone();
+        let mut admin = primary.clone();
+        admin.id = "PERS-DELETE-TEST-ADMIN".into();
+        admin.username = "personnel-delete-test-admin".into();
+        let password = "Test-only-pāssword";
+        admin.password = auth::hash_password(password).unwrap();
+        initial.personnel_accounts.push(admin.clone());
+        db::initialize_or_hydrate_state(&pool, &mut initial)
+            .await
+            .unwrap();
+        let state = Arc::new(RwLock::new(initial));
+        let router = build_app_router(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let admin_bearer = format!(
+            "Bearer {}",
+            auth::issue_session_token(&admin.id, &admin.username)
+        );
+        let staff_bearer = format!(
+            "Bearer {}",
+            auth::issue_session_token(&target.id, &target.username)
+        );
+
+        let rejected = [
+            (None, &target.id, Some(password), 401, "UNAUTHORIZED"),
+            (
+                Some(&staff_bearer),
+                &target.id,
+                Some(password),
+                403,
+                "FORBIDDEN",
+            ),
+            (
+                Some(&admin_bearer),
+                &target.id,
+                None,
+                401,
+                "Admin authorization password is required",
+            ),
+            (
+                Some(&admin_bearer),
+                &target.id,
+                Some(""),
+                401,
+                "Admin authorization password is required",
+            ),
+            (
+                Some(&admin_bearer),
+                &target.id,
+                Some("incorrect"),
+                401,
+                "Invalid admin authorization password",
+            ),
+            (
+                Some(&admin_bearer),
+                &primary.id,
+                Some(password),
+                403,
+                "Primary administrator account cannot be deleted.",
+            ),
+            (
+                Some(&admin_bearer),
+                &admin.id,
+                Some(password),
+                403,
+                "You cannot delete your own active administrator account.",
+            ),
+        ];
+        for (bearer, id, supplied, expected_status, expected_error) in rejected {
+            let mut headers = vec![("Content-Type", "application/json")];
+            if let Some(bearer) = bearer {
+                headers.push(("Authorization", bearer));
+            }
+            let payload = supplied.map_or_else(Vec::new, |value| {
+                serde_json::to_vec(&serde_json::json!({ "password": value })).unwrap()
+            });
+            let (status, _, body) = send_http_request_to_addr(
+                addr,
+                "DELETE",
+                &format!("/api/admin/personnel/{id}"),
+                &headers,
+                payload,
+            )
+            .await;
+            assert_eq!(status, expected_status, "Expected error: {expected_error}");
+            let error: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(error["error"], expected_error);
+            assert!(
+                state
+                    .read()
+                    .unwrap()
+                    .personnel_accounts
+                    .iter()
+                    .any(|user| user.id == *id)
+            );
+            let exists: bool =
+                sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM personnel_accounts WHERE id = ?)")
+                    .bind(id)
+                    .fetch_one(&pool)
+                    .await
+                    .unwrap();
+            assert!(exists);
+        }
+
+        let (status, _, body) = send_http_request_to_addr(
+            addr,
+            "DELETE",
+            &format!("/api/admin/personnel/{}", target.id),
+            &[
+                ("Authorization", &admin_bearer),
+                ("Content-Type", "application/json"),
+            ],
+            serde_json::to_vec(&serde_json::json!({ "password": password })).unwrap(),
+        )
+        .await;
+        assert_eq!(status, 204);
+        assert!(body.is_empty());
+        assert!(
+            !state
+                .read()
+                .unwrap()
+                .personnel_accounts
+                .iter()
+                .any(|user| user.id == target.id)
+        );
+        let exists: bool =
+            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM personnel_accounts WHERE id = ?)")
+                .bind(&target.id)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert!(!exists);
+        server.abort();
     }
 
     #[test]

@@ -37,6 +37,7 @@ import {
 } from '../components/common/TableContainer';
 import { RowActionMenuState } from '../components/common/RowActionMenuPortal';
 import { RowActionMenu } from '../components/common/RowActionMenu';
+import { AdminDeleteConfirmModal } from '../components/common/AdminDeleteConfirmModal';
 import { CreatePersonnelModal } from '../components/admin/CreatePersonnelModal';
 import { AdminResetPasswordModal } from '../components/admin/AdminResetPasswordModal';
 import { PersonnelPermissionsModal } from '../components/admin/PersonnelPermissionsModal';
@@ -83,6 +84,7 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPersonnel, setEditingPersonnel] = useState<PersonnelAccount | null>(null);
   const [resetTargetPersonnel, setResetTargetPersonnel] = useState<PersonnelAccount | null>(null);
+  const [deleteTargetPersonnel, setDeleteTargetPersonnel] = useState<PersonnelAccount | null>(null);
   const [permissionsTarget, setPermissionsTarget] = useState<PersonnelAccount | null>(null);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<PersonnelType | null>(null);
@@ -256,7 +258,7 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
     }
   };
 
-  const handleDeletePersonnel = async (personnel: PersonnelAccount) => {
+  const handleDeletePersonnel = (personnel: PersonnelAccount) => {
     const isSelf =
       currentUser &&
       (currentUser.id === personnel.id || currentUser.username === personnel.username);
@@ -271,30 +273,21 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
       return;
     }
 
-    const confirmed = await confirm({
-      title: 'Delete Personnel Account',
-      message: `Are you sure you want to permanently delete account @${personnel.username} (${personnel.name})? All account credentials, assigned permissions, and system access will be removed immediately.`,
-      confirmText: 'Delete Account',
-      variant: 'danger',
-      targetBadge: `@${personnel.username}`,
+    setDeleteTargetPersonnel(personnel);
+  };
+
+  const deletePersonnel = async (personnel: PersonnelAccount, adminPassword: string) => {
+    const res = await authFetch(`${API_BASE}/api/admin/personnel/${encodeURIComponent(personnel.id)}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: adminPassword }),
     });
-
-    if (!confirmed) return;
-
-    try {
-      const res = await authFetch(`${API_BASE}/api/admin/personnel/${personnel.id}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        setPersonnelList((prev) => prev.filter((p) => p.id !== personnel.id));
-        notify.success(`Personnel account @${personnel.username} deleted.`);
-      } else {
-        const err = await res.json().catch(() => null);
-        notify.error(err?.error || 'Failed to delete personnel account.');
-      }
-    } catch (e: any) {
-      notify.error(e.message || 'Error deleting account.');
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      throw new Error(err?.message || err?.error || 'Failed to delete personnel account.');
     }
+    setPersonnelList((prev) => prev.filter((p) => p.id !== personnel.id));
+    notify.success(`Personnel account @${personnel.username} deleted.`);
   };
 
   const handleDeleteType = async (pt: PersonnelType) => {
@@ -1182,6 +1175,21 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
           notify.success(`Personnel account @${saved.username} saved successfully.`);
         }}
       />
+
+      {deleteTargetPersonnel && (
+        <AdminDeleteConfirmModal
+          key={deleteTargetPersonnel.id}
+          isOpen
+          title="Delete Personnel Account"
+          targetBadge={`@${deleteTargetPersonnel.username}`}
+          warningMessage={`Are you sure you want to permanently delete account @${deleteTargetPersonnel.username} (${deleteTargetPersonnel.name})? All account credentials, assigned permissions, and system access will be removed immediately.`}
+          confirmLabel="Delete Account"
+          passwordLabel="Administrator Password"
+          allowPasswordVisibility
+          onClose={() => setDeleteTargetPersonnel(null)}
+          onConfirmDelete={(password) => deletePersonnel(deleteTargetPersonnel, password)}
+        />
+      )}
 
       {/* Admin Reset Password Modal */}
       <AdminResetPasswordModal
