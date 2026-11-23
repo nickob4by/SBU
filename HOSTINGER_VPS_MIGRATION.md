@@ -43,7 +43,7 @@ After the reviewed source baseline has actually been committed, export that appr
 git archive --format=tar --output "$env:TEMP\dasureco-sbu-source.tar" APPROVED_COMMIT_HASH
 ```
 
-A Git archive contains the selected commit only: staged changes, unstaged changes, and untracked files are excluded. Commit the reviewed Financial navigation/Monthly Reports layout changes too if they are intended for the release; building from the current working directory can otherwise produce a different frontend from the archived source. Record the exact approved commit and build both frontend and backend from that same clean exported revision.
+Record the exact approved commit and build both the frontend and backend from that exported revision. A Git archive contains the files from the selected commit, so include all reviewed release changes in that commit before exporting.
 
 Review the archive contents before upload. Do not recursively upload the whole working directory/backend directory, and do not transfer `.git`, `.env`, private keys, `data/`, `storage/`, `target/`, or `node_modules/` with source. This repository's older commits contain public test credentials; review any source revision before publishing it.
 
@@ -242,6 +242,7 @@ Before VPS acceptance, verify:
 - No development Quick Login buttons or credentials in the deployed production frontend.
 - Fresh provisioning has no operational rows or unapproved master references; restored installations retain their original records.
 - Financial exposes Monthly Reports and Daily Load Collection. The removed Collection Efficiency subsection should be absent. Monthly Reports year/month selection, comparison baseline, and NEA exclusion toggle remain usable with the sidebar expanded/collapsed at tablet and desktop widths.
+- Sign in with a test account permitted to access one Institutional archive. Verify that the sidebar shows only that archive, opening Institutional selects it, and the API denies requests for a category outside the account's permissions.
 - PDF upload/view/download and report persistence after service restart, using approved test records or a staging environment.
 - Restoration from a matched SQLite/PDF backup, verified on an isolated restoration target.
 

@@ -90,6 +90,12 @@ This document describes the complete technology stack, directory layout, databas
 | `utils/authToken.ts`, `calendarRecurrence.ts`, `accountStatusLocation.ts`, `taskGrouping.ts`, `zoomPosition.ts` | Token storage, recurrence expansion, barangay location matching, task grouping, modal scaling |
 | `public/_headers` | Cloudflare Pages HTTP security headers (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) |
 
+#### Institutional archives and permissions
+
+The five Institutional PDF archives are Highlights & Milestones, Minutes of the Meeting, Policies & Manuals, Board Resolutions, and NEA Approvals. `types/institutionalPdf.ts` defines their navigation order. The sidebar shows the archives the current user can access, and opening the module selects the first permitted archive in that order. The backend checks the permission for the requested category on PDF routes.
+
+The former Committee & Coordinators and Organizational Chart screens are retired. Personnel settings use the current `ALL_SUBTAB_IDS` list to exclude retired IDs from section counts and from the permission editor's initial selection. Existing permissions can be reviewed in Administration when a user needs access to an archive.
+
 ### Backend (`sbu-backend/`)
 | File | Responsibility |
 | :--- | :--- |
@@ -240,7 +246,7 @@ cargo test --manifest-path "d:\SBU System\sbu-backend\Cargo.toml"
 ## 8. Local provisioning, development isolation, and recovery
 
 - `src/provisioning.rs` handles `--provision-admin`, debug-only `--provision-dev-accounts`, `--import-legacy`, and `--recover-admin`; all require `--db ABSOLUTE_PATH` and interactive path confirmation. No HTTP provisioning/recovery endpoint exists. All commands refuse when localhost:8080 is occupied and hold the same per-database lifecycle lock as serving. Keep other SQLite tools stopped too; the lock coordinates participating application processes, not arbitrary third-party clients.
-- Administrator provisioning prompts for a confirmed hidden password, uses existing Argon2id/policy and administrator permissions, and refuses personnel replacement. Development provisioning requires a new file, creates only the explicit public synthetic accounts, and marks the database so release serving refuses it. Existing local test accounts are left untouched. `src/development_accounts.rs` is excluded from release compilation.
+- Administrator provisioning prompts for a confirmed hidden password, uses existing Argon2id/policy and administrator permissions, and refuses personnel replacement. Development provisioning requires a new file and seeds four synthetic accounts along with synthetic operational fixtures such as projects, MCO accounts, unit movements, and load collections. It marks the database so release serving refuses it. Existing local test accounts are left untouched. `src/development_accounts.rs` is excluded from release compilation.
 - `frontend/src/dev/QuickLogin.dev.tsx` contains the original four development shortcuts. `LoginPage.tsx` conditionally lazy-imports it only under `import.meta.env.DEV`. The shortcuts call the real login API and never create or activate accounts. `npm run verify:security` checks actual development rendering and scans production artifacts for shortcut/credential leakage.
 - Release serving requires a secure external signing key; the fixed development key has been removed. Missing development keys are random per process. Key rotation invalidates all tokens. Password recovery alone does not revoke tokens.
 - Recovery opens an existing file without migrations, verifies the applied migration checksum and personnel schema, and changes only a confirmed active administrator's password fields. It does not promote/reactivate accounts. A compatible backend build, a stopped service, and filesystem access are required.
