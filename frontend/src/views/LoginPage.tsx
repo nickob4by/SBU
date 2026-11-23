@@ -17,11 +17,6 @@ import { SolarBackdrop } from '../components/common/SolarBackdrop';
 import { useTheme } from '../context/ThemeContext';
 import { API_BASE } from '../config/apiConfig';
 
-// The conditional import keeps credential data and shortcut helpers out of production chunks.
-const DevelopmentQuickLogin = import.meta.env.DEV
-  ? React.lazy(() => import('../dev/QuickLogin.dev'))
-  : null;
-
 interface LoginPageProps {
   onLoginSuccess: (user: PersonnelAccount, token: string, rememberMe: boolean) => void;
 }
@@ -264,7 +259,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                         }
                         if (error) setError(null);
                       }}
-                      placeholder={import.meta.env.DEV ? "e.g., admin or engr.delacruz" : 'Username'}
                       className={`block w-full rounded-xl border bg-slate-50/60 dark:bg-slate-950/70 pl-11 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-4 ${
                         fieldErrors.username
                           ? 'border-rose-400 dark:border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/15'
@@ -318,7 +312,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                         }
                         if (error) setError(null);
                       }}
-                      placeholder="••••••••••••"
                       className={`block w-full rounded-xl border bg-slate-50/60 dark:bg-slate-950/70 pl-11 pr-12 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-4 ${
                         fieldErrors.password
                           ? 'border-rose-400 dark:border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/15'
@@ -376,17 +369,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   )}
                 </button>
               </form>
-
-              {import.meta.env.DEV && DevelopmentQuickLogin && (
-                <React.Suspense fallback={null}>
-                  <DevelopmentQuickLogin loading={loading} onLogin={async (user, pass) => {
-                    setUsername(user);
-                    setPassword(pass);
-                    setFieldErrors({});
-                    await executeLogin(user, pass);
-                  }} />
-                </React.Suspense>
-              )}
 
               {/* Support & Live Engine Status Footer */}
               <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">

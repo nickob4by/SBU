@@ -27,21 +27,23 @@ async function inspectBuild(dir) {
 }
 await inspectBuild(path.join(root, 'dist'));
 
-// Verify Vite's actual development transform and render the original button markup.
+// Check the development sign-in page and the retained standalone shortcuts separately.
 if (!process.argv.includes('--production-only')) {
-const server = await createServer({ root, server: { middlewareMode: true }, appType: 'custom' });
-try {
-  const transformed = await server.transformRequest('/src/views/LoginPage.tsx');
-  assert.ok(transformed?.code.includes('QuickLogin.dev'), 'Development lazy import missing');
-  const { default: QuickLogin } = await server.ssrLoadModule('/src/dev/QuickLogin.dev.tsx');
-  const markup = renderToStaticMarkup(React.createElement(QuickLogin, { loading: false, onLogin: async () => {} }));
-  assert.equal((markup.match(/<button\b/g) || []).length, 4, 'Development button options changed');
-  assert.ok(markup.includes('Quick 1-Click Demo Accounts'), 'Development shortcuts are not rendered');
-  const login = await readFile(path.join(root, 'src/views/LoginPage.tsx'), 'utf8');
-  assert.ok(login.includes('import.meta.env.DEV') && login.includes('/api/auth/login'));
-  assert.ok(!login.includes('demoAccounts'), 'Frontend account fallback must remain absent');
-} finally {
-  await server.close();
-}
+  const server = await createServer({ root, server: { middlewareMode: true }, appType: 'custom' });
+  try {
+    const transformed = await server.transformRequest('/src/views/LoginPage.tsx');
+    assert.ok(transformed, 'Development sign-in page could not be transformed');
+    assert.ok(!forbidden.some((value) => transformed.code.includes(value)),
+      'Development sign-in page contains a shortcut or test credential');
+    assert.ok(transformed.code.includes('/api/auth/login'), 'Sign-in page must use backend login');
+    assert.ok(!transformed.code.includes('demoAccounts'), 'Frontend account fallback must remain absent');
+
+    const { default: QuickLogin } = await server.ssrLoadModule('/src/dev/QuickLogin.dev.tsx');
+    const markup = renderToStaticMarkup(React.createElement(QuickLogin, { loading: false, onLogin: async () => {} }));
+    assert.equal((markup.match(/<button\b/g) || []).length, 4, 'Development button options changed');
+    assert.ok(markup.includes('Quick 1-Click Demo Accounts'), 'Standalone development shortcuts are not rendered');
+  } finally {
+    await server.close();
+  }
 }
 console.log('PASS: build security checks passed (production artifacts exclude development credentials, UI, and helper module).');
