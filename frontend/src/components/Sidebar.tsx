@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { PersonnelAccount } from '../types/auth';
+import { INSTITUTIONAL_SUB_ITEMS } from '../types/institutionalPdf';
 import { API_BASE } from '../config/apiConfig';
 import { authFetch } from '../utils/authToken';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
@@ -28,8 +29,6 @@ export type SubTab =
   | 'tech-tagging'
   | 'fin-reports'
   | 'fin-load-collection'
-  | 'inst-committee'
-  | 'inst-org'
   | 'inst-highlights'
   | 'inst-minutes'
   | 'inst-policies'
@@ -301,7 +300,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const techSubtabs = ['tech-alerts', 'tech-my-memos', 'tech-memos', 'tech-movements', 'tech-travels', 'tech-barangay', 'tech-tagging'];
   const finSubtabs = ['fin-reports', 'fin-load-collection'];
-  const instSubtabs = ['inst-committee', 'inst-org', 'inst-policies', 'inst-resolutions', 'inst-highlights', 'inst-minutes', 'inst-nea'];
+  const visibleInstitutionalSubItems = INSTITUTIONAL_SUB_ITEMS.filter(
+    ({ id }) => currentUser?.is_admin || canViewSubtab(id)
+  );
   const reqSubtabs = ['req-travel-allowance'];
   const genSubtabs = ['general-calendar', 'general-my-tasks'];
 
@@ -410,17 +411,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       mainTab: 'institutional',
       label: 'Institutional',
       icon: Landmark,
-      fallbackSubTab: getFirstAllowedSubtab(instSubtabs, 'inst-committee'),
-      visible: canViewModule(instSubtabs),
-      subItems: [
-        { id: 'inst-committee' as SubTab, label: 'Committee & Coordinators' },
-        { id: 'inst-org' as SubTab, label: 'Organizational Chart' },
-        { id: 'inst-highlights' as SubTab, label: 'Highlights & Milestones' },
-        { id: 'inst-minutes' as SubTab, label: 'Minutes of the Meeting' },
-        { id: 'inst-policies' as SubTab, label: 'Policies & Manuals' },
-        { id: 'inst-resolutions' as SubTab, label: 'Board Resolutions' },
-        { id: 'inst-nea' as SubTab, label: 'NEA Approvals' },
-      ].filter((item) => canViewSubtab(item.id)),
+      fallbackSubTab: visibleInstitutionalSubItems[0]?.id ?? 'inst-highlights',
+      visible: visibleInstitutionalSubItems.length > 0,
+      subItems: visibleInstitutionalSubItems,
     },
     {
       key: 'requests',

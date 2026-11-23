@@ -18,6 +18,7 @@ import { LoginPage } from './views/LoginPage';
 import { PersonnelSettingsModal } from './components/auth/PersonnelSettingsModal';
 import { ACTION_PERMISSION_FLAGS, ALL_SUBTAB_IDS, PersonnelAccount } from './types/auth';
 import { AccountStatusType } from './types/accountStatus';
+import { INSTITUTIONAL_SUB_ITEMS } from './types/institutionalPdf';
 import { AccountTaggingFilterPreset } from './types/technicalSummary';
 import { ServiceMemoStatus } from './types/serviceMemo';
 import { API_BASE } from './config/apiConfig';
@@ -59,7 +60,7 @@ const getInitialLanding = (user: PersonnelAccount): { tab: MainTab; subTab: SubT
     return { tab: 'admin', subTab: 'admin-accounts' };
   }
 
-  return { tab: 'technical', subTab: 'tech-memos' };
+  return { tab: 'general', subTab: 'general-calendar' };
 };
 
 export function AppContent() {
@@ -247,9 +248,17 @@ export function AppContent() {
           setCurrentSubTab(firstFin);
           break;
         }
-        case 'institutional':
-          setCurrentSubTab('inst-committee');
+        case 'institutional': {
+          const firstArchive = INSTITUTIONAL_SUB_ITEMS.find(({ id }) => canAccessSubtab(id));
+          if (firstArchive) {
+            setCurrentSubTab(firstArchive.id);
+          } else if (currentUser) {
+            const fallback = getInitialLanding(currentUser);
+            setCurrentTab(fallback.tab);
+            setCurrentSubTab(fallback.subTab);
+          }
           break;
+        }
         case 'requests':
           setCurrentSubTab('req-travel-allowance');
           break;

@@ -151,23 +151,9 @@ export const SYSTEM_MODULES: ModuleInfo[] = [
   {
     key: 'institutional',
     name: 'Institutional Governance',
-    description: 'Steering committee, organizational roster, and official resolutions.',
+    description: 'PDF archives for milestones, meeting minutes, policies, board resolutions, and NEA approvals.',
     badge: 'Institutional',
     subtabs: [
-      {
-        id: 'inst-committee',
-        name: 'Steering Committee',
-        shortLabel: 'Steering Committee',
-        description: 'Leadership board and committee members directory.',
-        moduleKey: 'institutional',
-      },
-      {
-        id: 'inst-org',
-        name: 'Organizational Chart',
-        shortLabel: 'Org Chart',
-        description: 'SBU structural team hierarchy and coordinators.',
-        moduleKey: 'institutional',
-      },
       {
         id: 'inst-highlights',
         name: 'Highlights & Milestones',

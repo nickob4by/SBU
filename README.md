@@ -9,7 +9,7 @@ An internal web application for the Solar Business Unit of Davao del Sur Electri
 | Executive dashboard | Operations indicators, trends, and technical alerts |
 | Technical | Service memos, unit movement and deployment, field travel, barangay visits, and active or dormant member accounts |
 | Financial | Monthly financial statements, comparative reporting, and daily load collections |
-| Institutional | Committee and coordinator directory, organizational chart, and categorized PDF archives |
+| Institutional | PDF archives for highlights, meeting minutes, policies and manuals, board resolutions, and NEA approvals |
 | Calendar and approvals | Events, assigned tasks, and travel allowance requests and approvals |
 | Administration | Personnel accounts and permissions, categories, project batches, barangays, and allowance rates |
 

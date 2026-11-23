@@ -34,7 +34,7 @@ export const PersonnelPermissionsModal: React.FC<PersonnelPermissionsModalProps>
 
   const allowedSet = new Set(personnel.allowed_subtabs || []);
   const visibleSubtabs = (personnel.allowed_subtabs || []).filter(
-    (id) => !(ACTION_PERMISSION_FLAGS as readonly string[]).includes(id)
+    (id) => ALL_SUBTAB_IDS.includes(id) && !(ACTION_PERMISSION_FLAGS as readonly string[]).includes(id)
   );
   const isActive = personnel.is_active !== false;
 

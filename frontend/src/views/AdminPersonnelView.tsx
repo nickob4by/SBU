@@ -530,7 +530,9 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                     const isMenuActive = actionMenu?.item.id === person.id;
 
                     const visibleSubtabs = person.allowed_subtabs.filter(
-                      (id) => !(ACTION_PERMISSION_FLAGS as readonly string[]).includes(id)
+                      (id) =>
+                        ALL_SUBTAB_IDS.includes(id) &&
+                        !(ACTION_PERMISSION_FLAGS as readonly string[]).includes(id)
                     );
                     const hasAllSections =
                       person.is_admin &&

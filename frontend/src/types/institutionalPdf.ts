@@ -1,4 +1,4 @@
-import { SubTab } from '../components/Sidebar';
+import type { SubTab } from '../components/Sidebar';
 
 export type InstitutionalPdfCategory =
   | 'highlights'
@@ -106,6 +106,14 @@ export const SUBTAB_TO_PDF_CATEGORY: Partial<Record<SubTab, InstitutionalPdfCate
   'inst-resolutions': 'resolutions',
   'inst-nea': 'nea',
 };
+
+export const INSTITUTIONAL_SUB_ITEMS: { id: SubTab; label: string }[] = [
+  { id: 'inst-highlights', label: 'Highlights & Milestones' },
+  { id: 'inst-minutes', label: 'Minutes of the Meeting' },
+  { id: 'inst-policies', label: 'Policies & Manuals' },
+  { id: 'inst-resolutions', label: 'Board Resolutions' },
+  { id: 'inst-nea', label: 'NEA Approvals' },
+];
 
 export function formatPdfFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';

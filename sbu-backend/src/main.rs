@@ -639,8 +639,6 @@ fn administrator_subtabs() -> Vec<String> {
         "fin-efficiency".to_string(),
         "fin-load-collection".to_string(),
         "fin-load-collection-edit".to_string(),
-        "inst-committee".to_string(),
-        "inst-org".to_string(),
         "inst-highlights".to_string(),
         "inst-minutes".to_string(),
         "inst-policies".to_string(),

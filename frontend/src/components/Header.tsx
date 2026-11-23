@@ -50,8 +50,6 @@ export const Header: React.FC<HeaderProps> = ({
         if (currentSubTab === 'fin-load-collection') return 'Financial / Daily Load Collection';
         return 'Financial Management';
       case 'institutional':
-        if (currentSubTab === 'inst-committee') return 'Institutional / Committee & Coordinators';
-        if (currentSubTab === 'inst-org') return 'Institutional / Organizational Chart';
         if (currentSubTab === 'inst-highlights') return 'Institutional / Highlights';
         if (currentSubTab === 'inst-minutes') return 'Institutional / Minutes of the Meeting';
         if (currentSubTab === 'inst-policies') return 'Institutional / Policies & Manuals';
