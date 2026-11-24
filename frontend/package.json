@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "wasm:build": "wasm-pack build rust/wasm-img-core --target web --out-dir ../../src/wasm-pkg/wasm_img_core",
+    "predev": "npm run wasm:build",
+    "prebuild": "npm run wasm:build",
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/verify-build-security.mjs --production-only",
     "lint": "oxlint",

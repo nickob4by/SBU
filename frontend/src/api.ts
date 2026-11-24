@@ -493,4 +493,30 @@ export const api = {
     }
     return res.json();
   },
+
+  async exportAccountStatusExcel(payload: {
+    period: string;
+    statusFilter: string;
+    movementFilter: string;
+    locationFilterLabel?: string;
+    searchQuery: string;
+    rows: Array<[string, string, string, string]>;
+  }): Promise<{ blob: Blob; filename: string | null }> {
+    const res = await authFetch(`${API_BASE}/account-status/export`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const msg = errBody.message || errBody.error || 'Failed to export account status Excel';
+      throw new Error(`${res.status}:${msg}`);
+    }
+    const cd = res.headers.get('Content-Disposition') || '';
+    const match = /filename="?([^";]+)"?/i.exec(cd);
+    return {
+      blob: await res.blob(),
+      filename: match ? match[1] : null,
+    };
+  },
 };

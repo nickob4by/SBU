@@ -1,4 +1,5 @@
 import type { Cell, Row } from 'exceljs';
+import { api } from '../api';
 import {
   AccountLocationSummary,
   AccountStatusEnrichedRecord,
@@ -88,13 +89,61 @@ function getLocalDateIso(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+function triggerExcelDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
 export const exportAccountStatusToExcel = async (
   params: ExportAccountStatusParams
 ): Promise<ExportAccountStatusResult> => {
+  const now = new Date();
+  const periodSuffix = params.reportingPeriod ? `_${params.reportingPeriod}` : '';
+  const defaultFilename = `vw_account_status${periodSuffix}_export_${getLocalDateIso(now)}.xlsx`;
+
+  if (
+    params.reportingPeriod &&
+    /^\d{4}-\d{2}$/.test(params.reportingPeriod) &&
+    params.records.length > 0
+  ) {
+    try {
+      const { blob, filename: serverFilename } = await api.exportAccountStatusExcel({
+        period: params.reportingPeriod,
+        statusFilter: params.statusFilter,
+        movementFilter: params.movementFilter,
+        locationFilterLabel: params.locationFilterLabel || 'All Locations',
+        searchQuery: params.searchQuery,
+        rows: params.records.map(({ record, location, movement }) => [
+          record.UserCode,
+          location.barangay,
+          location.municipality,
+          movement,
+        ]),
+      });
+      const finalFilename = serverFilename || defaultFilename;
+      triggerExcelDownload(blob, finalFilename);
+      return {
+        filename: finalFilename,
+        toastMessage: `Exported ${params.records.length.toLocaleString()} account record${params.records.length === 1 ? '' : 's'} to ${finalFilename}`,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/^(?:401|403):/.test(msg)) {
+        throw new Error(msg.replace(/^\d+:/, ''));
+      }
+      console.warn('[export] Backend Rust export unavailable, falling back to ExcelJS:', err);
+    }
+  }
+
   const ExcelModule = await import('exceljs');
   const ExcelJS = ExcelModule.default ?? ExcelModule;
   const workbook = new ExcelJS.Workbook();
-  const now = new Date();
   const periodCode = params.reportingPeriod || 'Unassigned';
 
   workbook.creator = 'DASURECO SBU System';
@@ -337,19 +386,10 @@ export const exportAccountStatusToExcel = async (
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
 
-  const periodSuffix = params.reportingPeriod ? `_${params.reportingPeriod}` : '';
-  const filename = `vw_account_status${periodSuffix}_export_${getLocalDateIso(now)}.xlsx`;
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  triggerExcelDownload(blob, defaultFilename);
 
   return {
-    filename,
-    toastMessage: `Exported ${params.records.length.toLocaleString()} account record${params.records.length === 1 ? '' : 's'} to ${filename}`,
+    filename: defaultFilename,
+    toastMessage: `Exported ${params.records.length.toLocaleString()} account record${params.records.length === 1 ? '' : 's'} to ${defaultFilename}`,
   };
 };

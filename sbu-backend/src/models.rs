@@ -1411,6 +1411,22 @@ pub struct UpdateAccountStatusPayload {
     pub tag_remarks: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountStatusExportPayload {
+    pub period: String,
+    #[serde(default)]
+    pub status_filter: String,
+    #[serde(default)]
+    pub movement_filter: String,
+    #[serde(default)]
+    pub location_filter_label: String,
+    #[serde(default)]
+    pub search_query: String,
+    #[serde(default)]
+    pub rows: Vec<(String, String, String, String)>,
+}
+
 // ==========================================
 // Technical Operations Command Center Summary
 // ==========================================

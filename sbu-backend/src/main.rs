@@ -1,6 +1,7 @@
 mod auth;
 mod db;
 mod models;
+mod account_export;
 mod excel_parser;
 #[cfg(any(debug_assertions, test))]
 mod seed_barangays;
@@ -7371,6 +7372,137 @@ async fn delete_account_status_snapshot(
     Json(resp).into_response()
 }
 
+async fn export_account_status_excel(
+    State(state): State<Arc<RwLock<AppState>>>,
+    auth: AuthenticatedUser,
+    Json(payload): Json<AccountStatusExportPayload>,
+) -> impl IntoResponse {
+    if let Err(err) = auth.require_any_subtab(&["tech-tagging"]) {
+        return err.into_response();
+    }
+
+    let period = payload.period.trim().to_string();
+    if !is_valid_account_status_period(&period) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({
+                "error": format!("Invalid reporting period '{}'. Expected YYYY-MM.", period)
+            })),
+        )
+            .into_response();
+    }
+
+    if payload.rows.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({
+                "error": "No matching account rows provided for export."
+            })),
+        )
+            .into_response();
+    }
+
+    let export_params = {
+        let app = state.read().unwrap_or_else(|e| e.into_inner());
+        let Some(snap) = app.account_status_snapshots.get(&period) else {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(serde_json::json!({
+                    "error": format!("No account status snapshot found for period '{}'.", period)
+                })),
+            )
+                .into_response();
+        };
+
+        let mut by_code: HashMap<String, &AccountStatusRecord> =
+            HashMap::with_capacity(snap.records.len());
+        for rec in &snap.records {
+            by_code.insert(rec.user_code.to_ascii_uppercase(), rec);
+        }
+
+        let mut rows = Vec::with_capacity(payload.rows.len());
+        for (user_code, barangay, municipality, movement) in payload.rows {
+            if let Some(rec) = by_code.get(&user_code.trim().to_ascii_uppercase()) {
+                rows.push(account_export::AccountExportRowInput {
+                    record: (*rec).clone(),
+                    barangay,
+                    municipality,
+                    movement,
+                });
+            }
+        }
+
+        if rows.is_empty() {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({
+                    "error": "None of the requested accounts matched the active snapshot."
+                })),
+            )
+                .into_response();
+        }
+
+        account_export::AccountExportParams {
+            reporting_period: Some(period.clone()),
+            status_filter: if payload.status_filter.trim().is_empty() {
+                "ALL".to_string()
+            } else {
+                payload.status_filter
+            },
+            movement_filter: if payload.movement_filter.trim().is_empty() {
+                "ALL".to_string()
+            } else {
+                payload.movement_filter
+            },
+            location_filter_label: payload.location_filter_label,
+            search_query: payload.search_query,
+            last_uploaded_at: snap.uploaded_at.clone(),
+            rows,
+        }
+    };
+
+    let xlsx_bytes = match tokio::task::spawn_blocking(move || {
+        account_export::build_account_status_xlsx(&export_params)
+    })
+    .await
+    {
+        Ok(Ok(bytes)) => bytes,
+        Ok(Err(err)) => {
+            eprintln!("[account_status::export] Excel generation error: {}", err);
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": "Failed to generate Excel workbook." })),
+            )
+                .into_response();
+        }
+        Err(err) => {
+            eprintln!("[account_status::export] Blocking task error: {}", err);
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": "Failed to generate Excel workbook." })),
+            )
+                .into_response();
+        }
+    };
+
+    let today_iso = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let filename = format!("vw_account_status_{}_export_{}.xlsx", period, today_iso);
+    let disposition = format!("attachment; filename=\"{}\"", filename);
+
+    let mut resp = (StatusCode::OK, xlsx_bytes).into_response();
+    let headers = resp.headers_mut();
+    headers.insert(
+        CONTENT_TYPE,
+        HeaderValue::from_static(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ),
+    );
+    if let Ok(val) = HeaderValue::from_str(&disposition) {
+        headers.insert(CONTENT_DISPOSITION, val);
+    }
+    resp
+}
+
 // ==========================================
 // Daily Load Collection Ledger
 // ==========================================
@@ -12750,6 +12882,7 @@ fn build_cors_layer_from_origins(raw_origins: &str) -> CorsLayer {
             AUTHORIZATION,
             HeaderName::from_static("x-admin-password"),
         ])
+        .expose_headers([CONTENT_DISPOSITION])
 }
 
 fn build_cors_layer() -> CorsLayer {
@@ -12874,6 +13007,7 @@ pub fn build_app_router_with_cors(state: Arc<RwLock<AppState>>, cors: CorsLayer)
     let upload_routes = Router::new()
         .route("/api/account-status/parse", post(parse_account_status_excel))
         .route("/api/account-status/import", post(import_account_status))
+        .route("/api/account-status/export", post(export_account_status_excel))
         .route("/api/monthly-reports/extract", post(extract_monthly_report))
         .route("/api/technical/memos/{id}/attend", patch(attend_service_memo))
         .layer(DefaultBodyLimit::max(UPLOAD_BODY_LIMIT_BYTES));
@@ -18197,5 +18331,103 @@ mod tests {
             .await
             .expect("rehydration after delete should succeed");
         assert!(!after_delete.account_status_snapshots.contains_key("2026-11"));
+    }
+
+    #[tokio::test]
+    async fn account_status_export_endpoint_enforces_rbac_and_returns_xlsx() {
+        let mut state_data = seed_data();
+        state_data.account_status_snapshots.insert(
+            "2026-11".to_string(),
+            AccountStatusSnapshot {
+                period: "2026-11".to_string(),
+                file_name: Some("nov.xlsx".to_string()),
+                uploaded_at: Some("2026-11-24T08:00:00Z".to_string()),
+                uploaded_by: Some("Admin".to_string()),
+                records: vec![AccountStatusRecord {
+                    user_code: "U-900".to_string(),
+                    user_name: Some("Maria Santos".to_string()),
+                    address: Some("Caburan Big, Jose Abad Santos".to_string()),
+                    account_status: "ACTIVE".to_string(),
+                    last_payment_date: Some("2026-11-20".to_string()),
+                    expiration_date: Some("2026-12-20".to_string()),
+                    total_load_days: Some(30.0),
+                    payment_count: Some(1.0),
+                    days_since_last_payment: Some(4.0),
+                    is_manual_override: false,
+                    tag_remarks: None,
+                    tagged_by: None,
+                    tagged_at: None,
+                    sheet_status: Some("ACTIVE".to_string()),
+                    updated_at: None,
+                }],
+            },
+        );
+        let state = Arc::new(RwLock::new(state_data));
+
+        // 1. Unauthorized role (missing tech-tagging) -> 403
+        let mut no_perm_user = seed_data()
+            .personnel_accounts
+            .into_iter()
+            .find(|u| !u.is_admin)
+            .unwrap();
+        no_perm_user.allowed_subtabs = vec!["fin-reports".to_string()];
+
+        let forbidden_resp = export_account_status_excel(
+            State(state.clone()),
+            AuthenticatedUser(no_perm_user),
+            Json(AccountStatusExportPayload {
+                period: "2026-11".to_string(),
+                status_filter: "ALL".to_string(),
+                movement_filter: "ALL".to_string(),
+                location_filter_label: "All Locations".to_string(),
+                search_query: String::new(),
+                rows: vec![(
+                    "U-900".to_string(),
+                    "Caburan Big".to_string(),
+                    "Jose Abad Santos".to_string(),
+                    "Unchanged".to_string(),
+                )],
+            }),
+        )
+        .await
+        .into_response();
+        assert_eq!(forbidden_resp.status(), StatusCode::FORBIDDEN);
+
+        // 2. Authorized admin -> 200 OK with valid .xlsx bytes + Content-Disposition
+        let admin_user = seed_data()
+            .personnel_accounts
+            .into_iter()
+            .find(|u| u.is_admin)
+            .unwrap();
+        let ok_resp = export_account_status_excel(
+            State(state),
+            AuthenticatedUser(admin_user),
+            Json(AccountStatusExportPayload {
+                period: "2026-11".to_string(),
+                status_filter: "ALL".to_string(),
+                movement_filter: "ALL".to_string(),
+                location_filter_label: "All Locations".to_string(),
+                search_query: String::new(),
+                rows: vec![(
+                    "U-900".to_string(),
+                    "Caburan Big".to_string(),
+                    "Jose Abad Santos".to_string(),
+                    "Unchanged".to_string(),
+                )],
+            }),
+        )
+        .await
+        .into_response();
+        assert_eq!(ok_resp.status(), StatusCode::OK);
+        let cd = ok_resp
+            .headers()
+            .get(CONTENT_DISPOSITION)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        assert!(cd.starts_with("attachment; filename=\"vw_account_status_2026-11_export_"));
+        let body_bytes = axum::body::to_bytes(ok_resp.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        assert!(body_bytes.starts_with(b"PK\x03\x04"));
     }
 }

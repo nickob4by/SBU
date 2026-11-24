@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+src/wasm-pkg/
+rust/*/target/
 
 # Editor directories and files
 .vscode/*
