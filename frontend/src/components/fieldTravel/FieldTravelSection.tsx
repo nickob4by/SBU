@@ -35,6 +35,7 @@ import {
   TableContainer,
   TableThead,
   TABLE_BODY_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
 } from '../common/TableContainer';
@@ -717,6 +718,7 @@ export const FieldTravelSection: React.FC<FieldTravelSectionProps> = ({
                         <tr
                           key={sched.travel_id}
                           onClick={() => setDetailsSchedule(sched)}
+                          {...getClickableRowProps(() => setDetailsSchedule(sched))}
                           className={getTableRowClass(true)}
                         >
                           <td

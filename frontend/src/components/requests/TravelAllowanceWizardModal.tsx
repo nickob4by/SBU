@@ -652,7 +652,7 @@ export const TravelAllowanceWizardModal: React.FC<TravelAllowanceWizardModalProp
                   <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                     <span className="flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                      Chronological Daily Itinerary ({retrievedSchedule.itinerary_items.length} stops — Read-Only)
+                      Chronological Daily Itinerary ({retrievedSchedule.itinerary_items.length} stops, Read-Only)
                     </span>
                     <span className="text-slate-400 font-normal">
                       Amendments must be filed in Module A
@@ -1061,7 +1061,7 @@ export const TravelAllowanceWizardModal: React.FC<TravelAllowanceWizardModalProp
                             : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                       >
-                        Yes — Add Incidental Fund
+                        Yes, Add Incidental Fund
                       </button>
                     </div>
                   </fieldset>

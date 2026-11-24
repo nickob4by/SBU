@@ -19,6 +19,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   TABLE_FOOT_CLASS,
+  getClickableRowProps,
   getTableRowClass,
 } from '../common/TableContainer';
 
@@ -366,10 +367,11 @@ export const AccountStatusLocationSummaryTable: React.FC<
                           key={loc.key}
                           aria-selected={isSelected}
                           onClick={() => toggleLocation(loc)}
+                          {...getClickableRowProps(() => toggleLocation(loc))}
                           title={`Click to filter accounts in ${loc.label}`}
                           className={
                             isSelected
-                              ? 'group cursor-pointer bg-teal-50/80 dark:bg-teal-950/40 hover:bg-teal-50 dark:hover:bg-teal-950/55 font-semibold transition-colors'
+                              ? 'group cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400 bg-teal-50/80 dark:bg-teal-950/40 hover:bg-teal-50 dark:hover:bg-teal-950/55 font-semibold transition-colors'
                               : getTableRowClass(true, false)
                           }
                         >

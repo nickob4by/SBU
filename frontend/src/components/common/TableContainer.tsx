@@ -88,7 +88,7 @@ export const TableContainer: React.FC<TableContainerProps> = ({
     <div className={`${TABLE_FRAME_CLASS} ${wrapperClassName}`.trim()}>
       <div
         ref={scrollRef}
-        className={`${heightAndOverflow} scrollbar-thin focus:outline-none ${className}`.trim()}
+        className={`${heightAndOverflow} scrollbar-thin focus-visible:outline-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400 ${className}`.trim()}
         {...props}
       >
         {children}
@@ -118,11 +118,34 @@ export interface TableCellStyleOptions {
 }
 
 export function getTableRowClass(interactive = true, selected = false): string {
-  const cursor = interactive ? 'cursor-pointer ' : '';
+  const cursor = interactive
+    ? 'cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400 '
+    : '';
   const hoverAndSelected = selected
     ? 'bg-teal-50/60 dark:bg-teal-950/35 hover:bg-teal-50/80 dark:hover:bg-teal-950/50'
     : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/50';
   return `group ${cursor}${hoverAndSelected} transition-colors`;
+}
+
+export function getClickableRowProps(
+  onActivate: () => void
+): Pick<React.HTMLAttributes<HTMLTableRowElement>, 'tabIndex' | 'onKeyDown'> {
+  return {
+    tabIndex: 0,
+    onKeyDown: (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        target !== e.currentTarget &&
+        target.closest('button, a, input, select, textarea, [role="button"]')
+      ) {
+        return;
+      }
+      e.preventDefault();
+      onActivate();
+    },
+  };
 }
 
 export function getTableCellClass({

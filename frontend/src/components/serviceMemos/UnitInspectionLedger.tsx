@@ -35,6 +35,7 @@ import {
   TableContainer,
   TableThead,
   TABLE_BODY_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
 } from '../common/TableContainer';
@@ -576,6 +577,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                     <tr
                       key={u.id}
                       onClick={() => parentMemo && onSelectMemo(parentMemo)}
+                      {...(parentMemo ? getClickableRowProps(() => onSelectMemo(parentMemo)) : {})}
                       className={getTableRowClass(Boolean(parentMemo))}
                     >
                       <td className={`py-3 px-4 text-center font-mono whitespace-nowrap ${cellClass}`}>

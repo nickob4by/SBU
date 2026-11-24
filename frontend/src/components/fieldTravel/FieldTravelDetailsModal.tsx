@@ -121,7 +121,7 @@ export const FieldTravelDetailsModal: React.FC<FieldTravelDetailsModalProps> = (
               <div className="font-semibold">
                 Immutability Rule Active
                 {schedule.linked_allowance_request_id
-                  ? ` — Linked to ${schedule.linked_allowance_request_id}`
+                  ? ` (Linked to ${schedule.linked_allowance_request_id})`
                   : ''}
               </div>
               <p className="text-[11px] text-amber-800/90 dark:text-amber-300/90 mt-0.5">

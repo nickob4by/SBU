@@ -705,7 +705,7 @@ export const ServiceMemoDetailsModal: React.FC<ServiceMemoDetailsModalProps> = (
               {!isAdmin && isCompleted && isPaidAndDisbursed && (
                 <span className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-500" strokeWidth={2} />
-                  Locked — Disbursed
+                  Locked (Disbursed)
                 </span>
               )}
 
@@ -779,7 +779,7 @@ export const ServiceMemoDetailsModal: React.FC<ServiceMemoDetailsModalProps> = (
               <div className="p-3 sm:p-5 flex-1 flex items-center justify-center overflow-auto overscroll-contain bg-slate-100 dark:bg-slate-950 min-h-[240px]">
                 <img
                   src={lightboxPhoto.photo.photo_url}
-                  alt={`${lightboxPhoto.ownerName} — ${lightboxPhoto.itemInspected}`}
+                  alt={`${lightboxPhoto.ownerName}, ${lightboxPhoto.itemInspected}`}
                   className="max-h-[68dvh] max-w-full w-auto object-contain rounded-lg shadow-sm"
                 />
               </div>

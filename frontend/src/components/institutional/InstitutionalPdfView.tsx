@@ -32,6 +32,8 @@ import {
   TABLE_BODY_CLASS,
   TableContainer,
   TableThead,
+  getClickableRowProps,
+  getTableRowClass,
 } from '../common/TableContainer';
 import { PdfUploadMetadataModal } from './PdfUploadMetadataModal';
 import { PdfViewerModal } from './PdfViewerModal';
@@ -435,8 +437,9 @@ export const InstitutionalPdfView: React.FC<InstitutionalPdfViewProps> = ({
                   <tr
                     key={doc.id}
                     onClick={() => setViewerDoc(doc)}
+                    {...getClickableRowProps(() => setViewerDoc(doc))}
                     title={`Click to view "${doc.title}"`}
-                    className="group cursor-pointer hover:bg-teal-50/40 dark:hover:bg-teal-950/20 transition-colors"
+                    className={`${getTableRowClass(true, false)} hover:bg-teal-50/40 dark:hover:bg-teal-950/20`}
                   >
                     <td className="py-3 px-3.5 align-top">
                       <div className="font-semibold text-slate-800 dark:text-slate-100 group-hover:text-[#006784] dark:group-hover:text-teal-300 transition-colors">

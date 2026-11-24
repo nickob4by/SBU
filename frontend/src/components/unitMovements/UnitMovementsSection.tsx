@@ -25,6 +25,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   STICKY_RIGHT_SHADOW_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
   useHorizontalScrollShadow,
@@ -791,6 +792,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                     <tr
                       key={m.id}
                       onClick={() => setDetailsMovement(m)}
+                      {...getClickableRowProps(() => setDetailsMovement(m))}
                       className={getTableRowClass(true, isRowActive)}
                     >
                       <td

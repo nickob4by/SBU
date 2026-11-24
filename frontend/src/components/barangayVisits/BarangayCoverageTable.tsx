@@ -6,6 +6,7 @@ import {
   TableContainer,
   TableThead,
   TABLE_BODY_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
 } from '../common/TableContainer';
@@ -308,6 +309,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
                         <tr
                           key={s.id}
                           onClick={() => onSelectBarangay(isSelected ? null : s.barangay)}
+                          {...getClickableRowProps(() => onSelectBarangay(isSelected ? null : s.barangay))}
                           className={getTableRowClass(true, isSelected)}
                           title="Click to filter visit logs for this barangay"
                         >

@@ -16,6 +16,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   TABLE_FOOT_CLASS,
+  getClickableRowProps,
   getTableRowClass,
 } from '../common/TableContainer';
 import {
@@ -685,9 +686,16 @@ export const LoadCollectionSummaryTable: React.FC<LoadCollectionSummaryTableProp
                                 : { key: rowKey, barangay: s.barangay, municipality: s.municipality }
                             )
                           }
+                          {...getClickableRowProps(() =>
+                            onSelectBarangay(
+                              isSelected
+                                ? null
+                                : { key: rowKey, barangay: s.barangay, municipality: s.municipality }
+                            )
+                          )}
                           className={
                             isSelected
-                              ? 'group cursor-pointer bg-teal-50/80 dark:bg-teal-950/40 hover:bg-teal-50 dark:hover:bg-teal-950/55 font-semibold transition-colors'
+                              ? 'group cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400 bg-teal-50/80 dark:bg-teal-950/40 hover:bg-teal-50 dark:hover:bg-teal-950/55 font-semibold transition-colors'
                               : getTableRowClass(true, false)
                           }
                           title={`Click to filter records for ${s.barangay}`}

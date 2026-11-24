@@ -746,7 +746,7 @@ export const TravelAllowanceReviewModal: React.FC<TravelAllowanceReviewModalProp
                   </div>
                   <div className="text-slate-600 dark:text-slate-300">
                     <span className="font-medium">{log.actor_name}</span>
-                    {log.remarks ? ` — ${log.remarks}` : ''}
+                    {log.remarks ? `: ${log.remarks}` : ''}
                   </div>
                 </div>
               ))}

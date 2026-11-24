@@ -34,6 +34,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   TABLE_FOOT_CLASS,
+  getClickableRowProps,
 } from '../common/TableContainer';
 import { AccountDrilldownModal } from './MonthlyReportModals';
 
@@ -219,7 +220,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
       ? [
           {
             key: 'nea_batch1_grant',
-            label: 'NEA Grant — Batch 1 (Pass-Through)',
+            label: 'NEA Grant: Batch 1 (Pass-Through)',
             actual: p.nea_batch1_grant.actual,
             priorActual: bp ? bp.nea_batch1_grant.actual : null,
             toDate: p.nea_batch1_grant.to_date,
@@ -229,7 +230,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
           },
           {
             key: 'nea_batch2_grant',
-            label: 'NEA Grant — Batch 2 (Pass-Through)',
+            label: 'NEA Grant: Batch 2 (Pass-Through)',
             actual: p.nea_batch2_grant.actual,
             priorActual: bp ? bp.nea_batch2_grant.actual : null,
             toDate: p.nea_batch2_grant.to_date,
@@ -887,7 +888,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                     id="perf-stmt-caption"
                     className="font-display text-sm font-semibold text-slate-900 dark:text-white"
                   >
-                    Statement of Financial Performance — {report.label}
+                    Statement of Financial Performance ({report.label})
                   </h4>
                   {excludeNea && (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
@@ -947,7 +948,8 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                           <tr
                             key={row.key}
                             onClick={() => setDrilldownKey(row.key)}
-                            className={`group cursor-pointer transition-colors ${
+                            {...getClickableRowProps(() => setDrilldownKey(row.key))}
+                            className={`group cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400 transition-colors ${
                               row.kind === 'total'
                                 ? 'bg-teal-50/70 dark:bg-teal-950/30 font-bold hover:bg-teal-100/70 dark:hover:bg-teal-950/50'
                                 : row.kind === 'subtotal'
@@ -1066,7 +1068,8 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                             <tr
                               key={item.key}
                               onClick={() => setDrilldownKey(item.key)}
-                              className={`group cursor-pointer transition-colors ${
+                              {...getClickableRowProps(() => setDrilldownKey(item.key))}
+                              className={`group cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400 transition-colors ${
                                 item.kind === 'total'
                                   ? 'bg-teal-50/70 dark:bg-teal-950/30 font-bold hover:bg-teal-100/70 dark:hover:bg-teal-950/50'
                                   : 'hover:bg-teal-50/40 dark:hover:bg-slate-800/40'
@@ -1121,7 +1124,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
           {showCashFlowCard && (
           <div className="space-y-3">
             <h4 id="cashflow-stmt-caption" className="font-display text-sm font-semibold text-slate-900 dark:text-white">
-              Statement of Cash Flows — COB Budget vs. Actual
+              Statement of Cash Flows (COB Budget vs. Actual)
             </h4>
             <TableContainer
               noVerticalScroll
@@ -1415,7 +1418,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
               </IconBox>
               <div>
                 <h4 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
-                  SBU Committee Meeting Minutes — {report.label}
+                  SBU Committee Meeting Minutes ({report.label})
                 </h4>
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400 mt-1">
                   <span className="inline-flex items-center gap-1.5">

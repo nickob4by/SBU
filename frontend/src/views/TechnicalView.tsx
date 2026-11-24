@@ -70,6 +70,7 @@ import {
   TABLE_BODY_CLASS,
   STICKY_LEFT_SHADOW_CLASS,
   STICKY_RIGHT_SHADOW_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
   useHorizontalScrollShadow,
@@ -1382,6 +1383,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                         <React.Fragment key={memo.id}>
                           <tr
                             onClick={() => setSelectedMemoForDetails(memo)}
+                            {...getClickableRowProps(() => setSelectedMemoForDetails(memo))}
                             className={`${getTableRowClass(true, isRowActive)} select-none`}
                             title="Click to view details"
                           >

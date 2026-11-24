@@ -144,15 +144,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
             {/* Top Badge */}
             <div className="relative z-10 flex items-center justify-between lg:justify-start gap-2">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase bg-white/10 text-dasureco-gold border border-white/15 backdrop-blur-xs">
-                <span className="w-2 h-2 rounded-full bg-dasureco-gold animate-pulse" />
-                Clean Energy Initiative
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-dasureco-gold border border-white/15 backdrop-blur-xs">
+                <span className="w-2 h-2 rounded-full bg-dasureco-gold" />
+                Clean energy initiative
               </span>
             </div>
 
             {/* Center Logo Showcase */}
             <div className="relative z-10 my-7 lg:my-0 flex flex-col items-center text-center">
-              <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white dark:bg-slate-100 p-3 shadow-2xl ring-4 ring-dasureco-gold/40 dark:ring-dasureco-gold/30 flex items-center justify-center mb-5 transition-transform duration-300 hover:scale-105">
+              <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white dark:bg-slate-100 p-3 shadow-2xl ring-4 ring-dasureco-gold/40 dark:ring-dasureco-gold/30 flex items-center justify-center mb-5">
                 <img
                   src="/dasureco-sbu-logo.png"
                   alt="DASURECO Solar Business Unit Official Logo"
@@ -164,7 +164,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 DASURECO Solar Business Unit
               </h1>
               <p className="mt-2.5 text-sm text-teal-100/90 max-w-xs leading-relaxed">
-                Davao del Sur Electric Cooperative, Inc. — Operations &amp; Monitoring Portal
+                Davao del Sur Electric Cooperative, Inc. Operations and Monitoring Portal
               </p>
             </div>
 
@@ -197,15 +197,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <div className="w-full max-w-md mx-auto">
               {/* Header */}
               <div className="mb-6">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-dasureco-emerald dark:text-emerald-400 mb-1.5">
-                  <span className="w-5 h-0.5 bg-dasureco-emerald dark:bg-emerald-400 rounded-full" />
-                  Enterprise Portal
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-dasureco-teal dark:text-teal-400 mb-1.5">
+                  <span className="w-5 h-0.5 bg-dasureco-teal dark:bg-teal-400 rounded-full" />
+                  DASURECO SBU Operations
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-                  Welcome back
+                  Sign in to portal
                 </h2>
                 <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                  Sign in with your DASURECO SBU username to manage solar operations.
+                  Enter your SBU username and password to access operations.
                 </p>
               </div>
 
@@ -235,7 +235,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                     Username <span className="text-rose-500 dark:text-rose-400" aria-hidden="true">*</span>
                   </label>
                   <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 dark:text-slate-500">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 dark:text-slate-400">
                       <User className="w-4 h-4" strokeWidth={1.85} />
                     </div>
                     <input
@@ -285,13 +285,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                     <button
                       type="button"
                       onClick={() => setIsForgotOpen(true)}
-                      className="text-xs font-semibold text-dasureco-teal dark:text-teal-400 hover:text-dasureco-emerald dark:hover:text-emerald-400 transition-colors focus:outline-none focus:underline cursor-pointer"
+                      className="text-xs font-semibold text-dasureco-teal dark:text-teal-400 hover:text-dasureco-emerald dark:hover:text-emerald-400 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dasureco-teal dark:focus-visible:outline-teal-400 cursor-pointer"
                     >
                       Forgot password?
                     </button>
                   </div>
                   <div className="relative">
-                    <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 dark:text-slate-500">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 dark:text-slate-400">
                       <Lock className="w-4 h-4" strokeWidth={1.85} />
                     </div>
                     <input
@@ -323,7 +323,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                       aria-pressed={showPassword}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 dark:text-slate-500 hover:text-dasureco-teal dark:hover:text-teal-400 transition-colors focus:outline-none cursor-pointer"
+                      className="absolute inset-y-0 right-0 min-w-11 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-dasureco-teal dark:hover:text-teal-400 transition-colors rounded-r-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-dasureco-teal/60 dark:focus-visible:ring-teal-400/60 cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.85} /> : <Eye className="w-4 h-4" strokeWidth={1.85} />}
                     </button>
@@ -386,7 +386,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                         ? 'bg-dasureco-emerald'
                         : engineStatus === 'offline'
                         ? 'bg-amber-500'
-                        : 'bg-slate-400 animate-pulse'
+                        : 'bg-slate-400'
                     }`}
                   />
                   {engineStatus === 'online'
@@ -403,7 +403,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
       {/* Minimal Cooperative Footer */}
       <footer className="relative z-10 py-3 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-        &copy; {currentYear} Davao del Sur Electric Cooperative, Inc. (DASURECO) — Solar Business Unit. All rights reserved.
+        &copy; {currentYear} Davao del Sur Electric Cooperative, Inc. (DASURECO), Solar Business Unit. All rights reserved.
       </footer>
 
       {/* Forgot Password Assistance Modal */}

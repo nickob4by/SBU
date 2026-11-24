@@ -791,7 +791,7 @@ export const AdminAllowanceRatesPanel: React.FC<AdminAllowanceRatesPanelProps> =
                       className="mt-1.5 text-[11px] font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1"
                     >
                       <AlertTriangle className="w-3 h-3 shrink-0" />
-                      Duplicate keyword &ldquo;{loc.location_name.trim()}&rdquo; — each location rule must be unique.
+                      Duplicate keyword &ldquo;{loc.location_name.trim()}&rdquo;; each location rule must be unique.
                     </p>
                   )}
                 </div>

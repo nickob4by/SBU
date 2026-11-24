@@ -317,7 +317,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   disabled={!isCompleted}
                   onClick={() => isCompleted && goToStep(step)}
                   aria-current={isActive ? 'step' : undefined}
-                  className={`flex flex-col gap-1.5 text-left focus:outline-none ${
+                  className={`flex flex-col gap-1.5 text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 ${
                     isCompleted ? 'cursor-pointer group' : 'cursor-default'
                   }`}
                 >
@@ -327,7 +327,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                         ? 'text-slate-800 dark:text-slate-200 font-semibold group-hover:text-[#006784] dark:group-hover:text-teal-400'
                         : isActive
                         ? 'text-[#006784] dark:text-teal-400 font-semibold'
-                        : 'text-slate-400 dark:text-slate-500 font-medium'
+                        : 'text-slate-500 dark:text-slate-400 font-medium'
                     }`}
                   >
                     {isCompleted && (
@@ -772,7 +772,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                       min="1"
                       value={unitsForInspection}
                       onChange={(e) => setUnitsForInspection(Math.max(1, Number(e.target.value)))}
-                      className="w-full py-2 text-center text-xs font-mono font-bold tabular-nums bg-transparent text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-full py-2 text-center text-xs font-mono font-bold tabular-nums bg-transparent text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                     <button
                       type="button"

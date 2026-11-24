@@ -354,7 +354,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
 
     const driversSubtext =
       topDrivers.length >= 2
-        ? `Top drivers: ${topDrivers[0].label} (${formatPhp(topDrivers[0].amount, false)}) & ${topDrivers[1].label} (${formatPhp(topDrivers[1].amount, false)}) — ${formatPhp(combinedDriversImpact, false)} combined.`
+        ? `Top drivers: ${topDrivers[0].label} (${formatPhp(topDrivers[0].amount, false)}) & ${topDrivers[1].label} (${formatPhp(topDrivers[1].amount, false)}), ${formatPhp(combinedDriversImpact, false)} combined.`
         : topDrivers.length === 1
         ? `Top expense driver: ${topDrivers[0].label} (${formatPhp(topDrivers[0].amount, false)}).`
         : `No operating or admin expense lines recorded for ${focusReport.label}.`;
@@ -785,7 +785,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
       <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
           <Sparkles className="w-3.5 h-3.5 text-[#006784] dark:text-teal-400" />
-          Monthly Key Insights — {isAllMonths ? 'Multi-Period Overview' : focusReport.label}
+          Monthly Key Insights ({isAllMonths ? 'Multi-Period Overview' : focusReport.label})
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {keyInsights.map((insight) => {
@@ -1200,7 +1200,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h4 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
-              COB Budget Utilization — {focusReport.label}
+              COB Budget Utilization ({focusReport.label})
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Cumulative To-Date execution against Approved Corporate Operating Budget (COB) · Hover a card for full details

@@ -111,6 +111,14 @@ const LOAD_CATEGORY_STYLES: Record<
   },
 };
 
+const KPI_SUBCARD_BASE_CLASS =
+  'rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 px-3 py-2';
+
+const KPI_SUBCARD_BUTTON_CLASS = `${KPI_SUBCARD_BASE_CLASS} group w-full text-left hover:bg-slate-100/90 dark:hover:bg-slate-800/80 hover:border-teal-300/80 dark:hover:border-teal-700/70 transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40`;
+
+const WATCHLIST_ARROW_CLASS =
+  'w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 motion-reduce:transform-none';
+
 interface FinancialTooltipPayloadEntry {
   name?: string;
   dataKey?: string | number;
@@ -150,10 +158,10 @@ const ExecutiveFinancialTooltip: React.FC<ExecutiveFinancialTooltipProps> = ({
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-white truncate">{displayLabel}</span>
           {point?.period && (
-            <span className="font-mono text-[10px] text-slate-400 shrink-0">{point.period}</span>
+            <span className="font-mono text-[11px] text-slate-400 shrink-0">{point.period}</span>
           )}
         </div>
-        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium border bg-teal-500/15 text-teal-300 border-teal-500/30">
+        <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-medium border bg-teal-500/15 text-teal-300 border-teal-500/30">
           Monthly Financial Report
         </span>
       </div>
@@ -222,7 +230,7 @@ const LoadRemittanceTooltip: React.FC<LoadRemittanceTooltipProps> = ({
       <div className="pb-1.5 border-b border-slate-800 flex items-center justify-between gap-2">
         <span className="font-semibold text-white truncate">{point?.label || label}</span>
         {point?.key && (
-          <span className="font-mono text-[10px] text-slate-400 shrink-0">{point.key}</span>
+          <span className="font-mono text-[11px] text-slate-400 shrink-0">{point.key}</span>
         )}
       </div>
       <div className="space-y-1">
@@ -356,6 +364,16 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
   const showTechnicalCard = canMemoOps || canMovementOps;
   const showMcoCoverageCard = canMcoOps || canBarangayOps;
 
+  // Interactive Target Permission Guards (strictly read-only drill-downs)
+  const canOpenFinSubCard = Boolean(onNavigate && (canFinLoad || canFinReports));
+  const canOpenTechSubCard = Boolean(onNavigate && (canTechAlerts || canTechMemos));
+  const canOpenMovementSubCard = Boolean(onNavigate && canTechMovements);
+  const canOpenTaggingSubCard = Boolean(onNavigate && canTechTagging);
+  const canOpenRosterSubCard = Boolean(onNavigate && (canTravelApprovals || canCalendar));
+  const canOpenWatchlistMemos = Boolean(onNavigate && canTechMemos);
+  const canOpenWatchlistMovements = Boolean(onNavigate && canTechMovements);
+  const canOpenWatchlistTravel = Boolean(onNavigate && canAccessSubtab('req-travel-allowance'));
+
   const memos = summary?.technical?.memos ?? null;
   const movements = summary?.technical?.movements ?? null;
   const mco = summary?.technical?.mco_snapshot ?? null;
@@ -450,7 +468,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     : 'MTD Daily Load Collection'}
                 </span>
                 {canFinReports && financial.latest_label && (
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {financial.latest_label}
                   </span>
                 )}
@@ -475,7 +493,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     </span>
                     {financial.reconciled !== null && (
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                           financial.reconciled
                             ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
                             : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
@@ -509,43 +527,57 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               )}
             </div>
 
-            <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between gap-2">
-              {canFinLoad ? (
-                <div className="min-w-0">
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block">
-                    MTD Load Remittance
-                  </span>
-                  <span className="text-xs font-semibold font-mono tabular-nums text-slate-800 dark:text-slate-100">
-                    {formatPhpCurrency(financial.mtd_load_collection)}
-                  </span>
-                </div>
-              ) : (
-                <div className="min-w-0">
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block">
-                    YTD Revenues
-                  </span>
-                  <span className="text-xs font-semibold font-mono tabular-nums text-slate-800 dark:text-slate-100">
-                    {formatPhp(financial.ytd_revenues, false)}
-                  </span>
-                </div>
-              )}
+            {(() => {
+              const finSubTarget: SubTab = canFinLoad ? 'fin-load-collection' : 'fin-reports';
+              const finSubTitle = canFinLoad
+                ? 'Open Daily Load Collections'
+                : 'Open Monthly Financial Reports';
+              const finSubContent = (
+                <>
+                  {canFinLoad ? (
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        MTD Load Remittance
+                      </span>
+                      <span className="text-xs font-semibold font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                        {formatPhpCurrency(financial.mtd_load_collection)}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                        YTD Revenues
+                      </span>
+                      <span className="text-xs font-semibold font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                        {formatPhp(financial.ytd_revenues, false)}
+                      </span>
+                    </div>
+                  )}
 
-              {onNavigate && (canFinReports || canFinLoad) && (
+                  {canOpenFinSubCard && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300 group-hover:underline shrink-0">
+                      <span>Open</span>
+                      <ArrowRight className="w-3 h-3 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                    </span>
+                  )}
+                </>
+              );
+
+              return canOpenFinSubCard ? (
                 <button
                   type="button"
-                  onClick={() =>
-                    navigateIfPermitted(
-                      'financial',
-                      canFinReports ? 'fin-reports' : 'fin-load-collection'
-                    )
-                  }
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:underline shrink-0 cursor-pointer"
+                  onClick={() => navigateIfPermitted('financial', finSubTarget)}
+                  title={finSubTitle}
+                  className={`${KPI_SUBCARD_BUTTON_CLASS} flex items-center justify-between gap-2`}
                 >
-                  <span>Open</span>
-                  <ArrowRight className="w-3 h-3" />
+                  {finSubContent}
                 </button>
-              )}
-            </div>
+              ) : (
+                <div className={`${KPI_SUBCARD_BASE_CLASS} flex items-center justify-between gap-2`}>
+                  {finSubContent}
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -569,7 +601,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                       <span className="font-display text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white tabular-nums">
                         {loading ? '--' : '—'}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                         No memos
                       </span>
                     </div>
@@ -584,7 +616,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                       <span className="font-display text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white tabular-nums">
                         {loading ? '--%' : `${memos.resolution_rate_pct}%`}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 tabular-nums">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 tabular-nums">
                         {memos.closed}/{memos.total} closed
                       </span>
                     </div>
@@ -606,61 +638,77 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               )}
             </div>
 
-            <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 px-3 py-2 space-y-1.5">
-              {canMemoOps && memos ? (
-                <>
-                  <div className="flex items-center justify-between text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                    <span>
-                      Unattended:{' '}
-                      <strong
-                        className={
-                          memos.unattended > 0
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-700 dark:text-slate-200'
-                        }
-                      >
-                        {memos.unattended}
-                      </strong>
-                    </span>
-                    {onNavigate && (canTechAlerts || canTechMemos) && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigateIfPermitted(
-                            'technical',
-                            canTechAlerts ? 'tech-alerts' : 'tech-memos'
-                          )
-                        }
-                        className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
-                      >
-                        <span>Command</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-teal-600 dark:bg-teal-400 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                      style={{ width: `${Math.min(100, memos.resolution_rate_pct)}%` }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
-                  <span>Verified: {movements?.verified ?? 0}</span>
-                  {onNavigate && canTechMovements && (
-                    <button
-                      type="button"
-                      onClick={() => navigateIfPermitted('technical', 'tech-movements')}
-                      className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
-                    >
-                      <span>Movements</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
+            {canMemoOps && memos ? (
+              (() => {
+                const techTarget: SubTab = canTechAlerts ? 'tech-alerts' : 'tech-memos';
+                const techBody = (
+                  <>
+                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span>
+                        Unattended:{' '}
+                        <strong
+                          className={
+                            memos.unattended > 0
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-slate-700 dark:text-slate-200'
+                          }
+                        >
+                          {memos.unattended}
+                        </strong>
+                      </span>
+                      {canOpenTechSubCard && (
+                        <span className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-300 group-hover:underline">
+                          <span>Command</span>
+                          <ArrowRight className="w-3 h-3 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-teal-600 dark:bg-teal-400 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{ width: `${Math.min(100, memos.resolution_rate_pct)}%` }}
+                      />
+                    </div>
+                  </>
+                );
+
+                return canOpenTechSubCard ? (
+                  <button
+                    type="button"
+                    onClick={() => navigateIfPermitted('technical', techTarget)}
+                    title={
+                      canTechAlerts
+                        ? 'Open Technical Command Center'
+                        : 'Open Service Memos'
+                    }
+                    className={`${KPI_SUBCARD_BUTTON_CLASS} space-y-1.5`}
+                  >
+                    {techBody}
+                  </button>
+                ) : (
+                  <div className={`${KPI_SUBCARD_BASE_CLASS} space-y-1.5`}>{techBody}</div>
+                );
+              })()
+            ) : canOpenMovementSubCard ? (
+              <button
+                type="button"
+                onClick={() => navigateIfPermitted('technical', 'tech-movements')}
+                title="Open Unit Movements"
+                className={`${KPI_SUBCARD_BUTTON_CLASS} flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400`}
+              >
+                <span>Verified: {movements?.verified ?? 0}</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-300 group-hover:underline">
+                  <span>Movements</span>
+                  <ArrowRight className="w-3 h-3 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                </span>
+              </button>
+            ) : (
+              <div
+                className={`${KPI_SUBCARD_BASE_CLASS} flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400`}
+              >
+                <span>Verified: {movements?.verified ?? 0}</span>
+              </div>
+            )}
           </div>
         )}
 
@@ -685,7 +733,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     </span>
                     {mco.dormant_mom_delta !== null && (
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border tabular-nums ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums ${
                           mco.dormant_mom_delta > 0
                             ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25'
                             : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
@@ -715,41 +763,44 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               )}
             </div>
 
-            <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 px-3 py-2 space-y-1.5">
-              {canBarangayOps && coverage ? (
-                <>
-                  <div className="flex items-center justify-between text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                    <span>
-                      {coverage.current_quarter} Coverage ({coverage.visited_this_quarter}/
-                      {coverage.total_registered})
-                    </span>
-                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                      {coverage.coverage_pct}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-amber-500 dark:bg-amber-400 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                      style={{ width: `${Math.min(100, coverage.coverage_pct)}%` }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
-                  <span>Expired: {mco?.expired ?? 0} · Never loaded: {mco?.never_loaded ?? 0}</span>
-                  {onNavigate && canTechTagging && (
-                    <button
-                      type="button"
-                      onClick={() => navigateIfPermitted('technical', 'tech-tagging')}
-                      className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
-                    >
-                      <span>Tagging</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  )}
+            {canBarangayOps && coverage ? (
+              <div className={`${KPI_SUBCARD_BASE_CLASS} space-y-1.5`}>
+                <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <span>
+                    {coverage.current_quarter} Coverage ({coverage.visited_this_quarter}/
+                    {coverage.total_registered})
+                  </span>
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                    {coverage.coverage_pct}%
+                  </span>
                 </div>
-              )}
-            </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-amber-500 dark:bg-amber-400 transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{ width: `${Math.min(100, coverage.coverage_pct)}%` }}
+                  />
+                </div>
+              </div>
+            ) : canOpenTaggingSubCard ? (
+              <button
+                type="button"
+                onClick={() => navigateIfPermitted('technical', 'tech-tagging')}
+                title="Open Active / Dormant Tagging"
+                className={`${KPI_SUBCARD_BUTTON_CLASS} flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400`}
+              >
+                <span>Expired: {mco?.expired ?? 0} · Never loaded: {mco?.never_loaded ?? 0}</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-300 group-hover:underline shrink-0">
+                  <span>Tagging</span>
+                  <ArrowRight className="w-3 h-3 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                </span>
+              </button>
+            ) : (
+              <div
+                className={`${KPI_SUBCARD_BASE_CLASS} flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400`}
+              >
+                <span>Expired: {mco?.expired ?? 0} · Never loaded: {mco?.never_loaded ?? 0}</span>
+              </div>
+            )}
           </div>
         )}
 
@@ -771,7 +822,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   <span className="font-display text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white tabular-nums">
                     {approvals.pending_count}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 tabular-nums">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 tabular-nums">
                     {approvals.is_org_wide ? 'Awaiting approval' : 'My pending'}
                   </span>
                 </div>
@@ -786,7 +837,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   <span className="font-display text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white tabular-nums">
                     {schedule?.upcoming_14d_count ?? 0}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/12 text-teal-700 dark:text-teal-300 border border-teal-500/25 tabular-nums">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/12 text-teal-700 dark:text-teal-300 border border-teal-500/25 tabular-nums">
                     Next 14 days
                   </span>
                 </div>
@@ -797,16 +848,27 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             )}
           </div>
 
-          <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 block">
-                Active SBU Personnel
-              </span>
-              <span className="text-xs font-semibold font-mono tabular-nums text-slate-800 dark:text-slate-100">
-                {personnel ? `${personnel.active_count} / ${personnel.total_count} active` : '--'}
-              </span>
-            </div>
-            {onNavigate && (canTravelApprovals || canCalendar) && (
+          {(() => {
+            const rosterSubContent = (
+              <>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+                    Active SBU Personnel
+                  </span>
+                  <span className="text-xs font-semibold font-mono tabular-nums text-slate-800 dark:text-slate-100">
+                    {personnel ? `${personnel.active_count} / ${personnel.total_count} active` : '--'}
+                  </span>
+                </div>
+                {canOpenRosterSubCard && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300 group-hover:underline shrink-0">
+                    <span>{canTravelApprovals ? 'Queue' : 'Calendar'}</span>
+                    <ArrowRight className="w-3 h-3 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                  </span>
+                )}
+              </>
+            );
+
+            return canOpenRosterSubCard ? (
               <button
                 type="button"
                 onClick={() =>
@@ -814,13 +876,21 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     ? navigateIfPermitted('requests', 'req-travel-allowance')
                     : navigateIfPermitted('general', 'general-calendar')
                 }
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 dark:text-teal-300 hover:underline shrink-0 cursor-pointer"
+                title={
+                  canTravelApprovals
+                    ? 'Open Travel Allowance approvals queue'
+                    : 'Open SBU Calendar'
+                }
+                className={`${KPI_SUBCARD_BUTTON_CLASS} flex items-center justify-between gap-2`}
               >
-                <span>{canTravelApprovals ? 'Queue' : 'Calendar'}</span>
-                <ArrowRight className="w-3 h-3" />
+                {rosterSubContent}
               </button>
-            )}
-          </div>
+            ) : (
+              <div className={`${KPI_SUBCARD_BASE_CLASS} flex items-center justify-between gap-2`}>
+                {rosterSubContent}
+              </div>
+            );
+          })()}
         </div>
       </div>
 
@@ -845,72 +915,100 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             </span>
           </div>
 
-          <div className={`grid grid-cols-1 ${watchlistGridColsClass} gap-3.5`}>
+          <div className={`grid grid-cols-1 ${watchlistGridColsClass} gap-3.5 min-w-0`}>
             {/* Item 1: Unattended Service Memos */}
-            {canMemoOps && memos && (
-              <div className="p-3.5 rounded-lg border border-rose-200/90 dark:border-rose-900/60 border-l-4 border-l-rose-500 bg-rose-50/45 dark:bg-rose-950/20 flex flex-col justify-between gap-2.5">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                      Unattended Service Memos
-                    </span>
-                    {memos.oldest_unattended_days !== null && memos.unattended > 0 && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 tabular-nums">
-                        {memos.oldest_unattended_days}d oldest
+            {canMemoOps && memos &&
+              (() => {
+                const memoWatchlistBody = (
+                  <>
+                    <div className="space-y-1 w-full">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                          Unattended Service Memos
+                        </span>
+                        {memos.oldest_unattended_days !== null && memos.unattended > 0 && (
+                          <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 tabular-nums">
+                            {memos.oldest_unattended_days}d oldest
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-display text-2xl font-bold tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
+                        {memos.unattended}
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
+                        {memos.in_progress} in progress · {memos.total} total tickets
+                      </p>
+                    </div>
+                    {canOpenWatchlistMemos && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-300 group-hover:underline w-fit">
+                        <span>Review Unattended</span>
+                        <ArrowRight className={WATCHLIST_ARROW_CLASS} strokeWidth={2} />
                       </span>
                     )}
-                  </div>
-                  <div className="font-display text-2xl font-bold tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
-                    {memos.unattended}
-                  </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
-                    {memos.in_progress} in progress · {memos.total} total tickets
-                  </p>
-                </div>
-                {onNavigate && canAccessSubtab('tech-memos') && (
+                  </>
+                );
+
+                return canOpenWatchlistMemos ? (
                   <button
                     type="button"
                     onClick={() => navigateIfPermitted('technical', 'tech-memos', 'unattended')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:underline w-fit cursor-pointer"
+                    title="Review unattended service memos"
+                    className="group w-full text-left p-3.5 rounded-lg border border-rose-200/90 dark:border-rose-900/60 border-l-4 border-l-rose-500 bg-rose-50/45 dark:bg-rose-950/20 hover:bg-rose-50/85 dark:hover:bg-rose-950/35 hover:border-rose-300 dark:hover:border-rose-700 hover:shadow-xs flex flex-col justify-between gap-2.5 transition-[background-color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
                   >
-                    <span>Review Unattended</span>
-                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                    {memoWatchlistBody}
                   </button>
-                )}
-              </div>
-            )}
+                ) : (
+                  <div className="p-3.5 rounded-lg border border-rose-200/90 dark:border-rose-900/60 border-l-4 border-l-rose-500 bg-rose-50/45 dark:bg-rose-950/20 flex flex-col justify-between gap-2.5">
+                    {memoWatchlistBody}
+                  </div>
+                );
+              })()}
 
             {/* Item 2: Pending Unit Movements */}
-            {canMovementOps && movements && (
-              <div className="p-3.5 rounded-lg border border-amber-200/90 dark:border-amber-900/60 border-l-4 border-l-amber-500 bg-amber-50/45 dark:bg-amber-950/20 flex flex-col justify-between gap-2.5">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-                      Pending Unit Movements
-                    </span>
-                    <ArrowLeftRight className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  </div>
-                  <div className="font-display text-2xl font-bold tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
-                    {movements.pending}
-                  </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
-                    {movements.completed} completed · {movements.verified} verified
-                  </p>
-                </div>
-                {onNavigate && canAccessSubtab('tech-movements') && (
+            {canMovementOps && movements &&
+              (() => {
+                const movementsWatchlistBody = (
+                  <>
+                    <div className="space-y-1 w-full">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                          Pending Unit Movements
+                        </span>
+                        <ArrowLeftRight className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <div className="font-display text-2xl font-bold tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
+                        {movements.pending}
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
+                        {movements.completed} completed · {movements.verified} verified
+                      </p>
+                    </div>
+                    {canOpenWatchlistMovements && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-300 group-hover:underline w-fit">
+                        <span>Inspect Movements</span>
+                        <ArrowRight className={WATCHLIST_ARROW_CLASS} strokeWidth={2} />
+                      </span>
+                    )}
+                  </>
+                );
+
+                return canOpenWatchlistMovements ? (
                   <button
                     type="button"
                     onClick={() => navigateIfPermitted('technical', 'tech-movements')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:underline w-fit cursor-pointer"
+                    title="Inspect pending unit movements"
+                    className="group w-full text-left p-3.5 rounded-lg border border-amber-200/90 dark:border-amber-900/60 border-l-4 border-l-amber-500 bg-amber-50/45 dark:bg-amber-950/20 hover:bg-amber-50/85 dark:hover:bg-amber-950/35 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-xs flex flex-col justify-between gap-2.5 transition-[background-color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40"
                   >
-                    <span>Inspect Movements</span>
-                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                    {movementsWatchlistBody}
                   </button>
-                )}
-              </div>
-            )}
+                ) : (
+                  <div className="p-3.5 rounded-lg border border-amber-200/90 dark:border-amber-900/60 border-l-4 border-l-amber-500 bg-amber-50/45 dark:bg-amber-950/20 flex flex-col justify-between gap-2.5">
+                    {movementsWatchlistBody}
+                  </div>
+                );
+              })()}
 
-            {/* Item 3: Dormant Hotspots & Unvisited Barangays (Aggregate Barangay Names Only) */}
+            {/* Item 3: Dormant Hotspots & Unvisited Barangays (Dual-Action Card — Aggregate Barangay Names Only) */}
             {(canMcoOps || canBarangayOps) && (mco || coverage) && (
               <div className="p-3.5 rounded-lg border border-teal-200/90 dark:border-teal-900/60 border-l-4 border-l-teal-600 bg-teal-50/45 dark:bg-teal-950/20 flex flex-col justify-between gap-2.5">
                 <div className="space-y-1">
@@ -936,25 +1034,33 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                         : 'All registered sites tracked'}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {onNavigate && canBarangayOps && canAccessSubtab('tech-barangay') && (
                     <button
                       type="button"
                       onClick={() => navigateIfPermitted('technical', 'tech-barangay')}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
+                      title="Open Barangay Visits coverage"
+                      className="group/btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white/80 dark:bg-slate-900/70 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 hover:bg-teal-100/80 dark:hover:bg-teal-900/50 hover:border-teal-300 dark:hover:border-teal-600 transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
                     >
                       <span>Barangays</span>
-                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                      <ArrowRight
+                        className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-0.5 motion-reduce:transform-none"
+                        strokeWidth={2}
+                      />
                     </button>
                   )}
                   {onNavigate && canMcoOps && canAccessSubtab('tech-tagging') && (
                     <button
                       type="button"
                       onClick={() => navigateIfPermitted('technical', 'tech-tagging')}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
+                      title="Open MCO Active / Dormant Tagging"
+                      className="group/btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white/80 dark:bg-slate-900/70 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 hover:bg-teal-100/80 dark:hover:bg-teal-900/50 hover:border-teal-300 dark:hover:border-teal-600 transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
                     >
                       <span>MCO Tagging</span>
-                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                      <ArrowRight
+                        className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-0.5 motion-reduce:transform-none"
+                        strokeWidth={2}
+                      />
                     </button>
                   )}
                 </div>
@@ -962,35 +1068,49 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             )}
 
             {/* Item 4: Pending Travel Allowances (Non-Drafts Only) */}
-            {canTravelApprovals && approvals && (
-              <div className="p-3.5 rounded-lg border border-indigo-200/90 dark:border-indigo-900/60 border-l-4 border-l-indigo-500 bg-indigo-50/45 dark:bg-indigo-950/20 flex flex-col justify-between gap-2.5">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-indigo-800 dark:text-indigo-300">
-                      Travel Allowance Queue
-                    </span>
-                    <Wallet className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  </div>
-                  <div className="font-display text-2xl font-bold tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
-                    {approvals.pending_count}
-                  </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
-                    {approvals.approved_unpaid_count} approved awaiting release ·{' '}
-                    {approvals.disbursed_mtd_count} disbursed MTD
-                  </p>
-                </div>
-                {onNavigate && canAccessSubtab('req-travel-allowance') && (
+            {canTravelApprovals && approvals &&
+              (() => {
+                const travelWatchlistBody = (
+                  <>
+                    <div className="space-y-1 w-full">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-indigo-800 dark:text-indigo-300">
+                          Travel Allowance Queue
+                        </span>
+                        <Wallet className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      </div>
+                      <div className="font-display text-2xl font-bold tracking-[-0.02em] tabular-nums text-slate-900 dark:text-white">
+                        {approvals.pending_count}
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
+                        {approvals.approved_unpaid_count} approved awaiting release ·{' '}
+                        {approvals.disbursed_mtd_count} disbursed MTD
+                      </p>
+                    </div>
+                    {canOpenWatchlistTravel && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 group-hover:underline w-fit">
+                        <span>Review Queue</span>
+                        <ArrowRight className={WATCHLIST_ARROW_CLASS} strokeWidth={2} />
+                      </span>
+                    )}
+                  </>
+                );
+
+                return canOpenWatchlistTravel ? (
                   <button
                     type="button"
                     onClick={() => navigateIfPermitted('requests', 'req-travel-allowance')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:underline w-fit cursor-pointer"
+                    title="Open Travel Allowance approvals queue"
+                    className="group w-full text-left p-3.5 rounded-lg border border-indigo-200/90 dark:border-indigo-900/60 border-l-4 border-l-indigo-500 bg-indigo-50/45 dark:bg-indigo-950/20 hover:bg-indigo-50/85 dark:hover:bg-indigo-950/35 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-xs flex flex-col justify-between gap-2.5 transition-[background-color,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
                   >
-                    <span>Review Queue</span>
-                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
+                    {travelWatchlistBody}
                   </button>
-                )}
-              </div>
-            )}
+                ) : (
+                  <div className="p-3.5 rounded-lg border border-indigo-200/90 dark:border-indigo-900/60 border-l-4 border-l-indigo-500 bg-indigo-50/45 dark:bg-indigo-950/20 flex flex-col justify-between gap-2.5">
+                    {travelWatchlistBody}
+                  </div>
+                );
+              })()}
           </div>
         </div>
       )}
@@ -1267,7 +1387,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                         </div>
                       </>
                     ) : (
-                      <p className="text-xs text-slate-400 dark:text-slate-500 py-2">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
                         No account snapshot imported yet.
                       </p>
                     )}
@@ -1377,7 +1497,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                             <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-70" />
                           </button>
                         ) : (
-                          <p className="text-xs text-slate-400 dark:text-slate-500 py-1">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 py-1">
                             No unit inspection findings logged yet.
                           </p>
                         )}
@@ -1457,7 +1577,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                           <span className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 min-w-0">
                             <span className={`w-2 h-2 rounded-full shrink-0 ${style.dotClass}`} />
                             <span className="truncate">{cat.category}</span>
-                            <span className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                               ({cat.count})
                             </span>
                           </span>
@@ -1621,7 +1741,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                       </div>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${
                         ev.status === 'Completed'
                           ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
                           : ev.status === 'In Progress'
@@ -1655,7 +1775,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
                 <ShieldCheck className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                 {summary?.institutional?.total_docs ?? 0} PDFs
               </span>
@@ -1671,7 +1791,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-50 dark:bg-slate-800/70 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer"
                 >
                   <span>{cat.label}</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 tabular-nums">
+                  <span className="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 tabular-nums">
                     {cat.count}
                   </span>
                 </button>
@@ -1704,7 +1824,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                           {doc.title}
                         </p>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/20">
+                          <span className="px-1.5 py-0.2 rounded text-[11px] font-medium bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/20">
                             {doc.category_label}
                           </span>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">

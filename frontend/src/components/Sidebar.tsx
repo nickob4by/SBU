@@ -127,6 +127,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }, 160);
   };
 
+  const handleSidebarFocusCapture = () => {
+    if (!isDesktopViewport()) return;
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    onDesktopHoverChange?.(true);
+  };
+
+  const handleSidebarBlurCapture = (e: React.FocusEvent<HTMLElement>) => {
+    if (!isDesktopViewport()) return;
+    const nextFocused = e.relatedTarget as Node | null;
+    if (nextFocused && e.currentTarget.contains(nextFocused)) return;
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverTimeoutRef.current = setTimeout(() => {
+      onDesktopHoverChange?.(false);
+      setHoveredModule(null);
+    }, 120);
+  };
+
   const canViewSubtab = useCallback(
     (subtabId: string) => {
       if (!currentUser) return true;
@@ -253,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       window.removeEventListener('focus', loadCounts);
       window.removeEventListener('sbu:tasks-updated', loadCounts);
     };
-  }, [currentUser, currentSubTab, canViewSubtab]);
+  }, [currentUser, canViewSubtab]);
 
   useEffect(() => {
     if (!isMobileOpen || !onCloseMobile) return;
@@ -487,6 +504,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-label="Primary navigation"
         onMouseEnter={handleSidebarMouseEnter}
         onMouseLeave={handleSidebarMouseLeave}
+        onFocusCapture={handleSidebarFocusCapture}
+        onBlurCapture={handleSidebarBlurCapture}
         className={`fixed top-0 left-0 h-viewport z-50 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 select-none overflow-hidden touch-pan-y transition-[width,transform] lg:transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] motion-reduce:transition-none ${
           isMobileOpen
             ? 'w-72 translate-x-0 shadow-2xl'
@@ -537,11 +556,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="lg:hidden flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+              className="lg:hidden flex items-center justify-center min-w-11 min-h-11 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
               title="Close navigation"
               aria-label="Close navigation"
             >
-              <X size={17} strokeWidth={1.85} />
+              <X size={18} strokeWidth={1.85} />
             </button>
           )}
         </div>
@@ -579,7 +598,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               isExpanded ? 'opacity-100 max-h-10' : 'opacity-0 max-h-0 pointer-events-none'
             }`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 pt-4 pb-1.5 whitespace-nowrap overflow-hidden">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-3 pt-4 pb-1.5 whitespace-nowrap overflow-hidden">
               Core Modules
             </p>
           </div>
@@ -602,7 +621,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         isExpanded ? 'opacity-100 max-h-10' : 'opacity-0 max-h-2 pointer-events-none'
                       }`}
                     >
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 pt-4 pb-1.5 whitespace-nowrap overflow-hidden">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-3 pt-4 pb-1.5 whitespace-nowrap overflow-hidden">
                         {mod.sectionLabelBefore}
                       </p>
                     </div>

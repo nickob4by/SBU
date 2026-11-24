@@ -26,6 +26,7 @@ import {
   TableContainer,
   TableThead,
   TABLE_BODY_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
 } from '../components/common/TableContainer';
@@ -691,6 +692,7 @@ export const RequestApprovalView: React.FC<RequestApprovalViewProps> = ({
                           <React.Fragment key={req.id}>
                             <tr
                               onClick={() => setReviewRequest(req)}
+                              {...getClickableRowProps(() => setReviewRequest(req))}
                               className={getTableRowClass(true)}
                             >
                               <td
@@ -868,7 +870,16 @@ export const RequestApprovalView: React.FC<RequestApprovalViewProps> = ({
                                       })
                                     : setReviewRequest(req)
                                 }
-                                className="cursor-pointer"
+                                {...getClickableRowProps(() =>
+                                  isEditable
+                                    ? setWizardState({
+                                        isOpen: true,
+                                        editingRequest: req,
+                                        initialTravelId: null,
+                                      })
+                                    : setReviewRequest(req)
+                                )}
+                                className="cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400"
                               >
                                 <td
                                   colSpan={7}

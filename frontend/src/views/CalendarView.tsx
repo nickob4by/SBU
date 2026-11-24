@@ -28,6 +28,7 @@ import { EventDetailsModal } from '../components/calendar/EventDetailsModal';
 import { AssignTaskModal, AssignTaskSavePayload } from '../components/calendar/AssignTaskModal';
 import { TaskGroupDetailsModal } from '../components/calendar/TaskGroupDetailsModal';
 import { NativeModalDialog } from '../components/common/NativeModalDialog';
+import { getClickableRowProps } from '../components/common/TableContainer';
 import { useNotification } from '../context/NotificationContext';
 import { PersonnelAccount, canEditCalendar, isCalendarSecretary } from '../types/auth';
 import {
@@ -104,6 +105,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
   const [workspaceTab, setWorkspaceTab] = useState<'calendar' | 'tasks'>('calendar');
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [assignedTasks, setAssignedTasks] = useState<AssignedTask[]>([]);
+  const [myTasks, setMyTasks] = useState<AssignedTask[]>([]);
   const [personnelList, setPersonnelList] = useState<PersonnelAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
@@ -123,6 +125,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
   const [expandedTaskGroups, setExpandedTaskGroups] = useState<Record<string, boolean>>({});
   const [inspectingTaskGroupKey, setInspectingTaskGroupKey] = useState<string | null>(null);
   const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
+  const [savingRemarksTaskId, setSavingRemarksTaskId] = useState<string | null>(null);
   const [bulkTaskBusy, setBulkTaskBusy] = useState(false);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<AssignedTask | null>(null);
@@ -148,13 +151,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [eventData, persRes, tasksData] = await Promise.all([
+      const [eventData, persRes, myTasksData, tasksData] = await Promise.all([
         api.getCalendarEvents(actorUsername),
         authFetch(`${API_BASE}/api/reference/personnel`).then((r) => (r.ok ? r.json() : [])),
+        api.getMyAssignedTasks().catch(() => [] as AssignedTask[]),
         isSecretary ? api.getAssignedTasks() : Promise.resolve<AssignedTask[]>([]),
       ]);
       setEvents(Array.isArray(eventData) ? eventData : []);
       setPersonnelList(Array.isArray(persRes) ? persRes : []);
+      setMyTasks(Array.isArray(myTasksData) ? myTasksData : []);
       setAssignedTasks(isSecretary && Array.isArray(tasksData) ? tasksData : []);
     } catch (err) {
       notifyRef.current.error(err instanceof Error ? err.message : 'Failed to load calendar events');
@@ -165,6 +170,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
 
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    const handleTasksUpdated = () => {
+      void fetchData();
+    };
+    window.addEventListener('sbu:tasks-updated', handleTasksUpdated);
+    return () => window.removeEventListener('sbu:tasks-updated', handleTasksUpdated);
   }, [fetchData]);
 
   const filteredEvents = useMemo(() => {
@@ -233,9 +246,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
     return map;
   }, [calendarOccurrences]);
 
+  const myTaskIdSet = useMemo(() => new Set(myTasks.map((t) => t.id)), [myTasks]);
+
+  const calendarTaskSource = useMemo(() => {
+    if (!isSecretary) return myTasks;
+    const byId = new Map<string, AssignedTask>();
+    for (const t of assignedTasks) {
+      byId.set(t.id, t);
+    }
+    for (const t of myTasks) {
+      if (!byId.has(t.id)) {
+        byId.set(t.id, t);
+      }
+    }
+    return Array.from(byId.values());
+  }, [isSecretary, assignedTasks, myTasks]);
+
   const allTaskGroups = useMemo(
-    () => (isSecretary ? groupAssignedTasks(assignedTasks, todayYmd) : []),
-    [isSecretary, assignedTasks, todayYmd]
+    () => groupAssignedTasks(calendarTaskSource, todayYmd),
+    [calendarTaskSource, todayYmd]
   );
 
   const inspectingTaskGroup = useMemo(
@@ -247,7 +276,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
   );
 
   const calendarTaskGroups = useMemo(() => {
-    if (!isSecretary || !showCalendarTasks) return [];
+    if (!showCalendarTasks || categoryFilter !== 'All') return [];
     const q = searchQuery.trim().toLowerCase();
     return allTaskGroups.filter((g) => {
       if (hideCompleted && g.isAllCompleted) return false;
@@ -256,7 +285,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
           g.title,
           g.description,
           g.priority,
-          ...g.tasks.map((t) => `${t.id} ${t.assigned_to_name}`),
+          ...g.tasks.map((t) => `${t.id} ${t.assigned_to_name} ${t.personnel_remarks || ''}`),
         ]
           .join(' ')
           .toLowerCase();
@@ -264,11 +293,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
       }
       return true;
     });
-  }, [isSecretary, showCalendarTasks, allTaskGroups, searchQuery, hideCompleted]);
+  }, [showCalendarTasks, categoryFilter, allTaskGroups, searchQuery, hideCompleted]);
 
   const taskGroupsByDate = useMemo(() => {
     const map = new Map<string, AssignedTaskGroup[]>();
-    if (!isSecretary) return map;
     for (const g of calendarTaskGroups) {
       if (!g.dueDate) continue;
       if (g.dueDate < activeRange.start || g.dueDate > activeRange.end) continue;
@@ -277,18 +305,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
       else map.set(g.dueDate, [g]);
     }
     return map;
-  }, [isSecretary, calendarTaskGroups, activeRange]);
+  }, [calendarTaskGroups, activeRange]);
 
   const selectedDaySummary = useMemo(() => {
     const dt = parseYmd(selectedDate || todayYmd);
     const label = `${WEEKDAY_SHORT[dt.getDay()]}, ${MONTH_NAMES[dt.getMonth()].slice(0, 3)} ${dt.getDate()}, ${dt.getFullYear()}`;
     const eventCount = (occurrencesByDate.get(selectedDate) || []).length;
-    const taskCount = isSecretary ? (taskGroupsByDate.get(selectedDate) || []).length : 0;
+    const taskCount = (taskGroupsByDate.get(selectedDate) || []).length;
     const hasActiveFilter =
       categoryFilter !== 'All' ||
       Boolean(searchQuery.trim()) ||
       hideCompleted ||
-      (isSecretary && !showCalendarTasks);
+      !showCalendarTasks;
     return {
       label,
       isToday: selectedDate === todayYmd,
@@ -301,7 +329,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
     selectedDate,
     todayYmd,
     occurrencesByDate,
-    isSecretary,
     taskGroupsByDate,
     categoryFilter,
     searchQuery,
@@ -320,9 +347,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
   }, [filteredEvents, todayYmd, hideCompleted]);
 
   const upcomingTaskGroups = useMemo(() => {
-    if (!isSecretary) {
-      return { today: [] as AssignedTaskGroup[], thisWeek: [] as AssignedTaskGroup[], upcoming: [] as AssignedTaskGroup[] };
-    }
     const horizonEnd = addDaysYmd(todayYmd, 30);
     const todayDt = parseYmd(todayYmd);
     const endOfThisWeek = addDaysYmd(todayYmd, 6 - todayDt.getDay());
@@ -337,7 +361,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
       else upcoming.push(g);
     }
     return { today, thisWeek, upcoming };
-  }, [isSecretary, calendarTaskGroups, todayYmd]);
+  }, [calendarTaskGroups, todayYmd]);
 
   const periodHeading = useMemo(() => {
     if (viewMode === 'week') {
@@ -381,7 +405,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
     setCategoryFilter('All');
     setSearchQuery('');
     setHideCompleted(false);
-    if (isSecretary) setShowCalendarTasks(true);
+    setShowCalendarTasks(true);
   };
 
   const openCreateModal = (dateYmd?: string, startTime?: string) => {
@@ -635,6 +659,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
     }
   };
 
+  const handleSaveTaskRemarks = async (task: AssignedTask, remarks: string) => {
+    setSavingRemarksTaskId(task.id);
+    try {
+      const updated = await api.updateAssignedTaskRemarks(task.id, remarks);
+      setMyTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      setAssignedTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      window.dispatchEvent(new Event('sbu:tasks-updated'));
+      notifyRef.current.success('Remarks saved');
+    } catch (err) {
+      notifyRef.current.error(err instanceof Error ? err.message : 'Failed to save remarks');
+    } finally {
+      setSavingRemarksTaskId(null);
+    }
+  };
+
   const secretaryPendingTaskCount = useMemo(
     () => assignedTasks.filter((t) => t.status !== 'Completed').length,
     [assignedTasks]
@@ -678,23 +717,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
 
   const agendaDates = useMemo(() => {
     const set = new Set<string>(occurrencesByDate.keys());
-    if (isSecretary) {
-      for (const dateKey of taskGroupsByDate.keys()) {
-        set.add(dateKey);
-      }
+    for (const dateKey of taskGroupsByDate.keys()) {
+      set.add(dateKey);
     }
     return Array.from(set).sort();
-  }, [occurrencesByDate, isSecretary, taskGroupsByDate]);
+  }, [occurrencesByDate, taskGroupsByDate]);
 
   const overflowEvents = overflowDay ? occurrencesByDate.get(overflowDay) || [] : [];
-  const overflowTaskGroups =
-    overflowDay && isSecretary ? taskGroupsByDate.get(overflowDay) || [] : [];
+  const overflowTaskGroups = overflowDay ? taskGroupsByDate.get(overflowDay) || [] : [];
 
   const renderTaskGroupPill = (group: AssignedTaskGroup) => {
+    const includesMe = group.tasks.some((t) => myTaskIdSet.has(t.id));
     const suffix =
       group.tasks.length > 1
         ? `${group.tasks.length} personnel`
-        : group.tasks[0]?.assigned_to_name || '1 personnel';
+        : isSecretary
+          ? group.tasks[0]?.assigned_to_name || '1 personnel'
+          : group.priority;
+
+    const prioDotClass =
+      group.priority === 'High'
+        ? 'bg-rose-500'
+        : group.priority === 'Medium'
+          ? 'bg-amber-500'
+          : 'bg-slate-400';
 
     return (
       <button
@@ -704,19 +750,27 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
           e.stopPropagation();
           setInspectingTaskGroupKey(group.groupKey);
         }}
-        title={`${group.title} · ${suffix} (${group.completedCount}/${group.tasks.length} completed)`}
+        title={`${group.title} · ${suffix}${includesMe && isSecretary ? ' · Assigned to you' : ''} (${group.completedCount}/${group.tasks.length} completed)`}
         className={`w-full text-left px-1.5 py-0.5 rounded-r-md rounded-l-[3px] text-[11px] leading-tight flex items-center gap-1 border border-violet-500/25 border-l-2 border-l-violet-500 bg-violet-500/15 text-violet-950 dark:bg-violet-500/20 dark:border-violet-500/30 dark:border-l-violet-400 dark:text-violet-200 transition-[filter,opacity,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:brightness-95 dark:hover:brightness-110 cursor-pointer ${
           group.isAllCompleted ? 'opacity-60' : ''
         }`}
       >
         <ClipboardList className="w-2.5 h-2.5 shrink-0 opacity-85" />
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${prioDotClass}`} aria-hidden="true" />
         <span className={`truncate font-medium flex-1 ${group.isAllCompleted ? 'line-through' : ''}`}>
           {group.title} · {suffix}
         </span>
-        {group.tasks.length > 1 && (
+        {group.tasks.length > 1 ? (
           <span className="font-mono text-[9.5px] font-bold shrink-0 opacity-80 tabular-nums">
             {group.completedCount}/{group.tasks.length}
           </span>
+        ) : (
+          includesMe &&
+          isSecretary && (
+            <span className="px-1 rounded text-[9px] font-bold bg-violet-600/15 dark:bg-violet-400/20 shrink-0">
+              You
+            </span>
+          )
         )}
       </button>
     );
@@ -772,7 +826,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
           <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {label}
           </h4>
-          <span className="text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500 tabular-nums">
+          <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
             {totalCount}
           </span>
         </div>
@@ -808,7 +862,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                   <div className="min-w-0 flex-1 space-y-1">
                     <span
                       className={`block text-xs font-semibold leading-snug text-slate-900 dark:text-slate-100 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors ${
-                        group.isAllCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''
+                        group.isAllCompleted ? 'line-through text-slate-500 dark:text-slate-400' : ''
                       }`}
                     >
                       {group.title}
@@ -821,13 +875,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
                       <span
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold tabular-nums ${
                           group.isAllCompleted
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
                             : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                         }`}
                       >
-                        {group.completedCount}/{group.tasks.length} Completed
+                        {group.tasks.length > 1
+                          ? `${group.completedCount}/${group.tasks.length} Completed`
+                          : group.isAllCompleted
+                            ? 'Completed'
+                            : 'Pending'}
                       </span>
                       <span
                         className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${TASK_PRIORITY_STYLES[group.priority]}`}
@@ -899,7 +957,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                     <div className="flex items-start justify-between gap-1.5">
                       <span
                         className={`text-xs font-semibold leading-snug text-slate-900 dark:text-slate-100 group-hover:text-[#006784] dark:group-hover:text-teal-300 transition-colors ${
-                          occ.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''
+                          occ.isCompleted ? 'line-through text-slate-500 dark:text-slate-400' : ''
                         }`}
                       >
                         {occ.event.title}
@@ -907,7 +965,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                       {occ.isRecurring && (
                         <span
                           title="Recurring series"
-                          className="shrink-0 mt-0.5 text-slate-400 dark:text-slate-500"
+                          className="shrink-0 mt-0.5 text-slate-500 dark:text-slate-400"
                         >
                           <RefreshCw className="w-3 h-3" strokeWidth={2} />
                         </span>
@@ -935,7 +993,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                       </span>
 
                       <span className="inline-flex items-center gap-1 text-[10.5px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
-                        <User className="w-2.5 h-2.5 text-slate-400 dark:text-slate-500 shrink-0" />
+                        <User className="w-2.5 h-2.5 text-slate-500 dark:text-slate-400 shrink-0" />
                         <span className="truncate">{occ.event.assigned_to || 'Unassigned'}</span>
                       </span>
                     </div>
@@ -1132,26 +1190,31 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                   );
                 })}
 
-                {isSecretary && (
-                  <button
-                    type="button"
-                    aria-pressed={showCalendarTasks}
-                    onClick={() => setShowCalendarTasks((prev) => !prev)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
-                      showCalendarTasks
-                        ? 'bg-violet-50 dark:bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-300 dark:border-violet-500/40 font-semibold'
-                        : 'bg-white dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <ClipboardList className="w-3 h-3" />
-                    Assigned Tasks
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-pressed={showCalendarTasks && categoryFilter === 'All'}
+                  onClick={() => {
+                    if (categoryFilter !== 'All') {
+                      setCategoryFilter('All');
+                      setShowCalendarTasks(true);
+                    } else {
+                      setShowCalendarTasks((prev) => !prev);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                    showCalendarTasks && categoryFilter === 'All'
+                      ? 'bg-violet-50 dark:bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-300 dark:border-violet-500/40 font-semibold'
+                      : 'bg-white dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <ClipboardList className="w-3 h-3" />
+                  Assigned Tasks
+                </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <div className="relative flex-1 sm:flex-none min-w-[180px]">
-                  <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     aria-label="Search events"
@@ -1277,7 +1340,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
               </select>
 
               <div className="relative flex-1 sm:flex-none">
-                <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   aria-label="Search assigned tasks"
@@ -1422,7 +1485,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                 {task.personnel_remarks}
                               </p>
                             ) : (
-                              <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400 italic">
                                 No remarks yet
                               </span>
                             )}
@@ -1472,7 +1535,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                               [group.groupKey]: !isExpanded,
                             }))
                           }
-                          className="bg-slate-50/40 dark:bg-slate-800/20 hover:bg-slate-100/70 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                          {...getClickableRowProps(() =>
+                            setExpandedTaskGroups((prev) => ({
+                              ...prev,
+                              [group.groupKey]: !isExpanded,
+                            }))
+                          )}
+                          className="bg-slate-50/40 dark:bg-slate-800/20 hover:bg-slate-100/70 dark:hover:bg-slate-800/50 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400"
                         >
                           <td className="py-3 px-3.5 max-w-xs">
                             <div className="flex items-start gap-2">
@@ -1600,12 +1669,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                 <td className="py-2.5 px-3.5 whitespace-nowrap font-medium text-slate-800 dark:text-slate-200">
                                   {task.assigned_to_name}
                                 </td>
-                                <td className="py-2.5 px-3.5 whitespace-nowrap text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                                <td className="py-2.5 px-3.5 whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                                   {task.completed_at
                                     ? `Done ${task.completed_at.slice(0, 10)}`
                                     : task.due_date}
                                 </td>
-                                <td className="py-2.5 px-3.5 whitespace-nowrap text-[11px] text-slate-400 dark:text-slate-500">
+                                <td className="py-2.5 px-3.5 whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
                                   —
                                 </td>
                                 <td className="py-2.5 px-3.5 whitespace-nowrap">
@@ -1637,7 +1706,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                       {task.personnel_remarks}
                                     </p>
                                   ) : (
-                                    <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 italic">
                                       No remarks yet
                                     </span>
                                   )}
@@ -1709,7 +1778,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                   const isToday = dayYmd === todayYmd;
                   const isSelected = dayYmd === selectedDate;
                   const dayEvents = occurrencesByDate.get(dayYmd) || [];
-                  const dayTasks = isSecretary ? taskGroupsByDate.get(dayYmd) || [] : [];
+                  const dayTasks = taskGroupsByDate.get(dayYmd) || [];
                   const combinedCount = dayEvents.length + dayTasks.length;
                   const visibleEvents = dayEvents.slice(0, 3);
                   const remainingSlots = Math.max(0, 3 - visibleEvents.length);
@@ -1792,7 +1861,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
               <div className="min-w-[700px]">
                 {/* Week Header */}
                 <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
-                  <div className="p-2 text-[10px] font-semibold text-slate-400 dark:text-slate-500 flex items-end justify-center border-r border-slate-200 dark:border-slate-800">
+                  <div className="p-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 flex items-end justify-center border-r border-slate-200 dark:border-slate-800">
                     GMT+8
                   </div>
                   {weekDays.map((dayYmd) => {
@@ -1831,14 +1900,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
 
                 {/* All-Day Strip */}
                 <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/40">
-                  <div className="px-1.5 py-2 text-[10px] font-semibold text-slate-400 dark:text-slate-500 text-center border-r border-slate-200 dark:border-slate-800">
+                  <div className="px-1.5 py-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400 text-center border-r border-slate-200 dark:border-slate-800">
                     All day
                   </div>
                   {weekDays.map((dayYmd) => {
                     const allDayOccs = (occurrencesByDate.get(dayYmd) || []).filter(
                       (o) => o.event.is_all_day
                     );
-                    const weekTaskGroups = isSecretary ? taskGroupsByDate.get(dayYmd) || [] : [];
+                    const weekTaskGroups = taskGroupsByDate.get(dayYmd) || [];
                     return (
                       <div
                         key={dayYmd}
@@ -1868,7 +1937,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                         key={hour}
                         className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-slate-100 dark:border-slate-800/80 min-h-[52px]"
                       >
-                        <div className="px-2 py-1 text-[10px] font-mono text-slate-400 dark:text-slate-500 text-right border-r border-slate-200 dark:border-slate-800 tabular-nums">
+                        <div className="px-2 py-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 text-right border-r border-slate-200 dark:border-slate-800 tabular-nums">
                           {hourLabel}
                         </div>
                         {weekDays.map((dayYmd) => {
@@ -1898,7 +1967,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
             <div className="p-4 sm:p-6 space-y-4 min-h-[540px] max-h-[680px] overflow-y-auto">
               {agendaDates.length === 0 ? (
                 <div className="py-20 text-center space-y-3">
-                  <div className="mx-auto w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center">
+                  <div className="mx-auto w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
                     <CalendarCheck className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
@@ -1915,7 +1984,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                   const dt = parseYmd(dateYmd);
                   const isToday = dateYmd === todayYmd;
                   const items = occurrencesByDate.get(dateYmd) || [];
-                  const dayTaskGroups = isSecretary ? taskGroupsByDate.get(dateYmd) || [] : [];
+                  const dayTaskGroups = taskGroupsByDate.get(dateYmd) || [];
 
                   return (
                     <div
@@ -2011,7 +2080,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span
                                       className={`text-sm font-semibold text-slate-900 dark:text-slate-100 ${
-                                        occ.isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''
+                                        occ.isCompleted ? 'line-through text-slate-500 dark:text-slate-400' : ''
                                       }`}
                                     >
                                       {occ.event.title}
@@ -2026,7 +2095,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
 
                                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                                     <span className="inline-flex items-center gap-1 tabular-nums">
-                                      <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                                      <Clock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                       {occ.event.is_all_day
                                         ? 'All day'
                                         : `${formatTime12h(occ.event.start_time)} – ${formatTime12h(
@@ -2035,12 +2104,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                     </span>
                                     {occ.event.location && (
                                       <span className="inline-flex items-center gap-1">
-                                        <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                                        <MapPin className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                         {occ.event.location}
                                       </span>
                                     )}
                                     <span className="inline-flex items-center gap-1">
-                                      <User className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                                      <User className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                       {occ.event.assigned_to || 'Unassigned'}
                                     </span>
                                   </div>
@@ -2091,7 +2160,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                   <span
                                     className={`block text-sm font-semibold text-slate-900 dark:text-slate-100 ${
                                       group.isAllCompleted
-                                        ? 'line-through text-slate-400 dark:text-slate-500'
+                                        ? 'line-through text-slate-500 dark:text-slate-400'
                                         : ''
                                     }`}
                                   >
@@ -2099,7 +2168,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                   </span>
                                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                                     <span className="inline-flex items-center gap-1">
-                                      <User className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                                      <User className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                                       {suffix}
                                     </span>
                                   </div>
@@ -2117,7 +2186,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                       : TASK_STATUS_STYLES.Pending
                                   }`}
                                 >
-                                  {group.completedCount}/{group.tasks.length} Completed
+                                  {group.tasks.length > 1
+                                    ? `${group.completedCount}/${group.tasks.length} Completed`
+                                    : group.isAllCompleted
+                                      ? 'Completed'
+                                      : 'Pending'}
                                 </span>
                               </div>
                             </div>
@@ -2141,7 +2214,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Selected Date
                   </span>
                   {selectedDaySummary.isToday && (
@@ -2159,9 +2232,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                     : `${selectedDaySummary.eventCount} ${
                         selectedDaySummary.eventCount === 1 ? 'event' : 'events'
                       }${
-                        isSecretary && showCalendarTasks
+                        showCalendarTasks && categoryFilter === 'All'
                           ? ` · ${selectedDaySummary.taskCount} ${
-                              selectedDaySummary.taskCount === 1 ? 'task group' : 'task groups'
+                              selectedDaySummary.taskCount === 1 ? 'task' : 'tasks'
                             }`
                           : ''
                       }`}
@@ -2199,7 +2272,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                       &ldquo;{searchQuery.trim()}&rdquo;
                     </span>
                   )}
-                  {isSecretary && !showCalendarTasks && (
+                  {!showCalendarTasks && (
                     <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                       Tasks hidden
                     </span>
@@ -2223,7 +2296,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
               <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
                 Upcoming Events
               </h3>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                 Next 30 days
               </span>
             </div>
@@ -2319,24 +2392,32 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
         onDelete={handleDeleteEvent}
       />
 
+      <TaskGroupDetailsModal
+        isOpen={Boolean(inspectingTaskGroup)}
+        group={inspectingTaskGroup}
+        isSecretary={isSecretary}
+        currentUserId={currentUser?.id}
+        onClose={() => setInspectingTaskGroupKey(null)}
+        onToggleTaskStatus={isSecretary ? handleToggleAssignedTaskStatus : undefined}
+        onBulkStatusChange={isSecretary ? handleBulkTaskStatusChange : undefined}
+        onSaveRemarks={handleSaveTaskRemarks}
+        onEditTask={
+          isSecretary
+            ? (task) => {
+                setEditingTask(task);
+                setIsAssignModalOpen(true);
+              }
+            : undefined
+        }
+        onDeleteTask={isSecretary ? (task) => setDeletingTask(task) : undefined}
+        onDeleteGroup={isSecretary ? (grp) => setDeletingTaskGroup(grp) : undefined}
+        busyTaskId={togglingTaskId}
+        savingRemarksId={savingRemarksTaskId}
+        bulkBusy={bulkTaskBusy}
+      />
+
       {isSecretary && (
         <>
-          <TaskGroupDetailsModal
-            isOpen={Boolean(inspectingTaskGroup)}
-            group={inspectingTaskGroup}
-            onClose={() => setInspectingTaskGroupKey(null)}
-            onToggleTaskStatus={handleToggleAssignedTaskStatus}
-            onBulkStatusChange={handleBulkTaskStatusChange}
-            onEditTask={(task) => {
-              setEditingTask(task);
-              setIsAssignModalOpen(true);
-            }}
-            onDeleteTask={(task) => setDeletingTask(task)}
-            onDeleteGroup={(grp) => setDeletingTaskGroup(grp)}
-            busyTaskId={togglingTaskId}
-            bulkBusy={bulkTaskBusy}
-          />
-
           <AssignTaskModal
             isOpen={isAssignModalOpen}
             onClose={() => {

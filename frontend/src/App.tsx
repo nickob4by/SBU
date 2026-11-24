@@ -1,21 +1,46 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { Sidebar, MainTab, SubTab } from './components/Sidebar';
 import { Header } from './components/Header';
-import { SolarBackdrop } from './components/common/SolarBackdrop';
-import { ExecutiveDashboardView } from './views/ExecutiveDashboardView';
-import { TechnicalView } from './views/TechnicalView';
-import { FinancialView } from './views/FinancialView';
-import { InstitutionalView } from './views/InstitutionalView';
-import { RequestApprovalView } from './views/RequestApprovalView';
-import { CalendarView } from './views/CalendarView';
-import { MyAssignedTasksView } from './views/MyAssignedTasksView';
-import { AdminPersonnelView } from './views/AdminPersonnelView';
-import { AdminBatchesBarangaysView } from './views/admin/AdminBatchesBarangaysView';
-import { AdminAllowanceRatesView } from './views/admin/AdminAllowanceRatesView';
 import { LoginPage } from './views/LoginPage';
 import { PersonnelSettingsModal } from './components/auth/PersonnelSettingsModal';
+
+const ExecutiveDashboardView = lazy(() =>
+  import('./views/ExecutiveDashboardView').then((m) => ({ default: m.ExecutiveDashboardView }))
+);
+const TechnicalView = lazy(() =>
+  import('./views/TechnicalView').then((m) => ({ default: m.TechnicalView }))
+);
+const FinancialView = lazy(() =>
+  import('./views/FinancialView').then((m) => ({ default: m.FinancialView }))
+);
+const InstitutionalView = lazy(() =>
+  import('./views/InstitutionalView').then((m) => ({ default: m.InstitutionalView }))
+);
+const RequestApprovalView = lazy(() =>
+  import('./views/RequestApprovalView').then((m) => ({ default: m.RequestApprovalView }))
+);
+const CalendarView = lazy(() =>
+  import('./views/CalendarView').then((m) => ({ default: m.CalendarView }))
+);
+const MyAssignedTasksView = lazy(() =>
+  import('./views/MyAssignedTasksView').then((m) => ({ default: m.MyAssignedTasksView }))
+);
+const AdminPersonnelView = lazy(() =>
+  import('./views/AdminPersonnelView').then((m) => ({ default: m.AdminPersonnelView }))
+);
+const AdminBatchesBarangaysView = lazy(() =>
+  import('./views/admin/AdminBatchesBarangaysView').then((m) => ({
+    default: m.AdminBatchesBarangaysView,
+  }))
+);
+const AdminAllowanceRatesView = lazy(() =>
+  import('./views/admin/AdminAllowanceRatesView').then((m) => ({
+    default: m.AdminAllowanceRatesView,
+  }))
+);
 import { ACTION_PERMISSION_FLAGS, ALL_SUBTAB_IDS, PersonnelAccount } from './types/auth';
 import { AccountStatusType } from './types/accountStatus';
 import { INSTITUTIONAL_SUB_ITEMS } from './types/institutionalPdf';
@@ -301,9 +326,6 @@ export function AppContent() {
 
   return (
     <div className="min-h-viewport flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors relative isolate">
-      {/* Uniform Solar Grid & Atmospheric Glow Backdrop */}
-      <SolarBackdrop />
-
       {/* Responsive Sidebar: Auto-Hover Push Rail on Desktop (lg:) + Slide-Over Drawer below lg: */}
       <Sidebar
         currentTab={currentTab}
@@ -336,6 +358,14 @@ export function AppContent() {
         {/* Dynamic Foundational Viewport */}
         <main className="flex-1 min-w-0 py-4 sm:py-6">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 space-y-6">
+            <Suspense
+              fallback={
+                <div className="py-20 flex flex-col items-center justify-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+                  <Loader2 className="w-6 h-6 animate-spin text-teal-600 dark:text-teal-400" strokeWidth={1.85} />
+                  <span>Loading module...</span>
+                </div>
+              }
+            >
             {currentTab === 'home' && (
               <ExecutiveDashboardView
                 onNavigate={handleQuickNavigate}
@@ -406,6 +436,7 @@ export function AppContent() {
               />
             )
           )}
+            </Suspense>
           </div>
         </main>
       </div>

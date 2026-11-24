@@ -21,6 +21,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   STICKY_RIGHT_SHADOW_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
   useHorizontalScrollShadow,
@@ -280,6 +281,10 @@ export const AccountStatusWorkbooksModal: React.FC<AccountStatusWorkbooksModalPr
                           onSwitchToMonth(item.period);
                           onClose();
                         }}
+                        {...getClickableRowProps(() => {
+                          onSwitchToMonth(item.period);
+                          onClose();
+                        })}
                         className={getTableRowClass(true, isViewing || isMenuOpen)}
                       >
                         <td className={`py-3 px-4 whitespace-nowrap ${cellClass}`}>

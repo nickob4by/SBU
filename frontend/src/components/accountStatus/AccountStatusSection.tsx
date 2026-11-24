@@ -49,6 +49,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   STICKY_RIGHT_SHADOW_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
   useHorizontalScrollShadow,
@@ -1437,6 +1438,7 @@ export const AccountStatusSection: React.FC<AccountStatusSectionProps> = ({
                     <tr
                       key={rec.UserCode}
                       onClick={() => setTelemetryRecord(rec)}
+                      {...getClickableRowProps(() => setTelemetryRecord(rec))}
                       className={getTableRowClass(true, isMenuOpen)}
                     >
                       <td className={`py-3 px-4 text-left whitespace-nowrap ${cellClass}`}>

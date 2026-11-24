@@ -366,8 +366,8 @@ export const FieldTravelFormModal: React.FC<FieldTravelFormModalProps> = ({
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {mode === 'amend'
-                ? 'Explicit amendment mode — changes and reason will be permanently logged.'
-                : 'Define travel window (11_FIELD_TRAVEL_SCHEDULE) and daily barangay itinerary (12_FIELD_VISIT_ITINERARY).'}
+                ? 'Explicit amendment mode: changes and reason will be permanently logged.'
+                : 'Define the travel window and daily barangay itinerary.'}
             </p>
           </div>
         </div>
@@ -576,9 +576,9 @@ export const FieldTravelFormModal: React.FC<FieldTravelFormModalProps> = ({
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Daily Visit Itinerary (12_FIELD_VISIT_ITINERARY) — {rows.length}{' '}
-                {rows.length === 1 ? 'Row' : 'Rows'}
+              <h4 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Daily Visit Itinerary ({rows.length}{' '}
+                {rows.length === 1 ? 'Row' : 'Rows'})
               </h4>
               <p className="text-[11px] text-slate-400">
                 Add multiple barangay stops per day (e.g., morning &amp; afternoon). Visit Dates are constrained between {startDate} and {endDate}.

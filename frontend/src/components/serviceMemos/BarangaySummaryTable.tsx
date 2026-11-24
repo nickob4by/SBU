@@ -7,6 +7,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   TABLE_FOOT_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
 } from '../common/TableContainer';
@@ -273,6 +274,7 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
                       <tr
                         key={s.barangay}
                         onClick={() => onSelectBarangay(isSelected ? null : s.barangay)}
+                        {...getClickableRowProps(() => onSelectBarangay(isSelected ? null : s.barangay))}
                         className={`${getTableRowClass(true, isSelected)} ${isSelected ? 'font-semibold' : ''}`}
                         title={`Click to filter records for ${s.barangay}`}
                       >

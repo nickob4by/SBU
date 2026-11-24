@@ -17,6 +17,7 @@ import { IconBox } from '../../components/common/IconBox';
 import {
   TableThead,
   TABLE_BODY_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
 } from '../../components/common/TableContainer';
@@ -357,7 +358,7 @@ export const PersonnelServiceMemoView: React.FC<PersonnelServiceMemoViewProps> =
                       {isAttended && isDisbursed && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                           <Lock className="w-2.5 h-2.5" strokeWidth={2} />
-                          Locked — Disbursed
+                          Locked (Disbursed)
                         </span>
                       )}
                     </div>
@@ -469,6 +470,7 @@ export const PersonnelServiceMemoView: React.FC<PersonnelServiceMemoViewProps> =
                     <tr
                       key={memo.id}
                       onClick={() => setSelectedMemoForDetails(memo)}
+                      {...getClickableRowProps(() => setSelectedMemoForDetails(memo))}
                       className={getTableRowClass(true, isSelected)}
                     >
                       <td className={`py-2.5 px-3 font-mono whitespace-nowrap ${cellClass}`}>
@@ -567,7 +569,7 @@ export const PersonnelServiceMemoView: React.FC<PersonnelServiceMemoViewProps> =
                         {isAttended && isDisbursed && (
                           <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
                             <Lock className="w-3 h-3" strokeWidth={2} />
-                            Locked — Disbursed
+                            Locked (Disbursed)
                           </div>
                         )}
                       </td>

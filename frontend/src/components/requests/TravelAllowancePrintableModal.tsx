@@ -48,7 +48,7 @@ export const TravelAllowancePrintableModal: React.FC<
               id={headingId}
               className="font-display text-sm sm:text-base font-semibold text-slate-900 dark:text-white"
             >
-              Printable Travel Allowance Order — {request.id}
+              Printable Travel Allowance Order ({request.id})
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Approved document ready for printing or Save as PDF

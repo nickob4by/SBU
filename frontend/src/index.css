@@ -36,16 +36,6 @@
     }
   }
 
-  @media (min-width: 768px) {
-    :root {
-      --app-zoom: 1.1;
-    }
-
-    html {
-      zoom: var(--app-zoom);
-    }
-  }
-
   .dark {
     color-scheme: dark;
     accent-color: #2dd4bf;
@@ -73,6 +63,15 @@
   h2,
   h3 {
     font-family: var(--font-display);
+  }
+
+  :is(a, button, [role="button"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid #006784;
+    outline-offset: 2px;
+  }
+
+  .dark :is(a, button, [role="button"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline-color: #2dd4bf;
   }
 }
 

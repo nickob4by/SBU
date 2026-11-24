@@ -493,7 +493,7 @@ export const MonthlyReportUploadModal: React.FC<MonthlyReportUploadModalProps> =
             >
               {step === 'upload'
                 ? 'Upload Monthly Financial Report (.xlsx)'
-                : `Verify Extracted Report — ${draft?.label || workbookFilename}`}
+                : `Verify Extracted Report (${draft?.label || workbookFilename})`}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {step === 'upload'

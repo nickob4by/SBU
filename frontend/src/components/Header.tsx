@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Sun, Moon, Menu, LogOut, Settings, Clock } from 'lucide-react';
+import React from 'react';
+import { Sun, Moon, Menu, LogOut, Settings } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { MainTab, SubTab } from './Sidebar';
 import { PersonnelAccount } from '../types/auth';
@@ -24,13 +24,6 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSettings,
 }) => {
   const { theme, toggleTheme } = useTheme();
-  const [lastSyncedLabel, setLastSyncedLabel] = useState(() =>
-    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  );
-
-  useEffect(() => {
-    setLastSyncedLabel(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-  }, [currentTab, currentSubTab]);
 
   const getSectionTitle = () => {
     switch (currentTab) {
@@ -92,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onToggleMobileMenu}
             aria-label="Open navigation menu"
             aria-expanded={isMobileMenuOpen}
-            className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 transition-colors shrink-0"
+            className="lg:hidden min-w-11 min-h-11 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 transition-colors shrink-0 cursor-pointer"
             title="Open Menu"
           >
             <Menu className="w-5 h-5" strokeWidth={1.85} />
@@ -102,23 +95,16 @@ export const Header: React.FC<HeaderProps> = ({
         <h1 className="font-display text-lg sm:text-[20px] font-semibold text-slate-900 dark:text-white tracking-[-0.015em] truncate">
           {getSectionTitle()}
         </h1>
-
-        <span
-          className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 shrink-0 tabular-nums"
-          title="Live portal sync timestamp"
-        >
-          <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
-          Synced {lastSyncedLabel}
-        </span>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Theme Toggle */}
         <button
+          type="button"
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition-colors text-xs font-medium"
+          className="min-w-11 min-h-11 lg:min-w-0 lg:min-h-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition-colors text-xs font-medium cursor-pointer"
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
         >
           {theme === 'dark' ? (
@@ -128,14 +114,15 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </button>
 
-        {/* User Profile Badge (Clickable to open Settings) */}
+        {/* User Profile & Settings Trigger */}
         {currentUser && (
-          <div className="flex items-center gap-2 pl-1 border-l border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-1.5 sm:gap-2 pl-1.5 border-l border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onOpenSettings}
-              className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left group"
-              title="Account settings & security"
+              className="min-h-11 lg:min-h-0 flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left group cursor-pointer"
+              title="Account settings and security"
+              aria-label="Account settings and security"
             >
               <div className="relative">
                 <div className="w-8 h-8 rounded-full bg-slate-800 dark:bg-slate-700 text-white font-medium flex items-center justify-center text-xs ring-1 ring-slate-300 dark:ring-slate-700">
@@ -147,20 +134,15 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors leading-tight">
                   {currentUser.name}
                 </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-tight">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-tight">
                   {currentUser.personnel_type}
                 </span>
               </div>
-            </button>
-
-            {/* Quick Settings Icon Button */}
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              title="Account Settings & Security"
-            >
-              <Settings className="w-4 h-4" strokeWidth={1.85} />
+              <Settings
+                className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors hidden sm:block ml-0.5"
+                strokeWidth={1.85}
+                aria-hidden="true"
+              />
             </button>
 
             {/* Log Out Button */}
@@ -168,7 +150,8 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onLogout}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                aria-label="Log Out of SBU Operations"
+                className="min-w-11 min-h-11 lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                 title="Log Out of SBU Operations"
               >
                 <LogOut className="w-4 h-4" strokeWidth={1.85} />

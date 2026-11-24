@@ -555,8 +555,8 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
                 onChange={(e) => setLoadReference(e.target.value)}
                 placeholder={
                   isLoadParticulars
-                    ? 'Required for Load — e.g. LD-REF-88401'
-                    : 'Optional reference — e.g. UC-BATCH-116'
+                    ? 'Required for Load (e.g., LD-REF-88401)'
+                    : 'Optional reference (e.g., UC-BATCH-116)'
                 }
                 className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
               />

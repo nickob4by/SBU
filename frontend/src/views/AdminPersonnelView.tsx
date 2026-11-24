@@ -19,6 +19,9 @@ import {
   X,
   Briefcase,
   HardHat,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
 } from 'lucide-react';
 import {
   ACTION_PERMISSION_FLAGS,
@@ -72,8 +75,23 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
   // Search & Filter (Accounts + Categories)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('ALL');
+  const [expandedSubtabsByPersonId, setExpandedSubtabsByPersonId] = useState<
+    Record<string, boolean>
+  >({});
   const [categorySearch, setCategorySearch] = useState('');
   const [categoryUsageFilter, setCategoryUsageFilter] = useState<'ALL' | 'IN_USE' | 'UNASSIGNED'>('ALL');
+
+  const toggleExpandedSubtabs = (personId: string) => {
+    setExpandedSubtabsByPersonId((prev) => ({
+      ...prev,
+      [personId]: !prev[personId],
+    }));
+  };
+
+  const resetAccountsFilters = () => {
+    setSearchQuery('');
+    setSelectedTypeFilter('ALL');
+  };
 
   // Row action menu & modals state
   const tableScrollRef = useRef<HTMLDivElement | null>(null);
@@ -351,6 +369,8 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
   const totalAdmins = personnelList.filter((p) => p.is_admin).length;
   const activeCount = personnelList.filter((p) => p.is_active !== false).length;
   const suspendedCount = personnelList.length - activeCount;
+  const hasActiveAccountsFilters =
+    searchQuery.trim().length > 0 || selectedTypeFilter !== 'ALL';
 
   // Category metrics & filtering
   const categoryUserCountMap = new Map<string, number>();
@@ -408,32 +428,36 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
 
           {/* Search & Interactive Quick-Filter Pills Toolbar */}
           <div className="p-3 sm:px-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 flex flex-col lg:flex-row lg:items-center gap-3">
-            <div className="relative w-full lg:w-72 shrink-0">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" strokeWidth={2} />
+            <div className="relative w-full lg:w-80 xl:w-[340px] shrink-0">
+              <Search
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                strokeWidth={2}
+              />
               <input
                 type="text"
-                placeholder="Search name, @username, phone, or role..."
+                placeholder="Search name, @username, or phone..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-8 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-600 outline-none"
+                className="w-full pl-9 pr-8 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-teal-600 outline-none transition-colors duration-150"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1.5 p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  title="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors duration-150 cursor-pointer"
                 >
                   <X className="w-3 h-3" strokeWidth={2} />
                 </button>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setSelectedTypeFilter('ALL')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors duration-150 cursor-pointer ${
                   selectedTypeFilter === 'ALL'
                     ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
                     : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70'
@@ -463,7 +487,7 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                     onClick={() =>
                       setSelectedTypeFilter((prev) => (prev === pt.name ? 'ALL' : pt.name))
                     }
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors duration-150 cursor-pointer ${
                       isSelected
                         ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
                         : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/70'
@@ -480,6 +504,18 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                   </button>
                 );
               })}
+
+              {hasActiveAccountsFilters && (
+                <button
+                  type="button"
+                  onClick={resetAccountsFilters}
+                  title="Clear active search and role filter"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-50/80 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200/80 dark:border-teal-800/70 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
+                >
+                  <RotateCcw className="w-3 h-3" strokeWidth={2} />
+                  <span>Reset filters</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -509,8 +545,18 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                   </tr>
                 ) : filteredPersonnel.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
-                      No personnel accounts found matching your query.
+                    <td colSpan={6} className="py-8 text-center text-slate-400 space-y-2.5">
+                      <p>No personnel accounts found matching your query.</p>
+                      {hasActiveAccountsFilters && (
+                        <button
+                          type="button"
+                          onClick={resetAccountsFilters}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800 transition-colors duration-150 cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
+                          <span>Reset filters</span>
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ) : (
@@ -551,8 +597,13 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                       Boolean(person.is_secretary) ||
                       person.allowed_subtabs.includes('general-calendar-secretary');
 
+                    const isSubtabsExpanded = Boolean(expandedSubtabsByPersonId[person.id]);
+                    const displayedSubtabs = isSubtabsExpanded
+                      ? visibleSubtabs
+                      : visibleSubtabs.slice(0, 3);
+
                     return (
-                      <tr key={person.id} className={getTableRowClass(false)}>
+                      <tr key={person.id} className={`${getTableRowClass(false)} duration-150`}>
                         {/* Personnel: Name + @username pill + mobile number */}
                         <td className={`py-2.5 px-3 ${cellClass}`}>
                           <div className="flex items-center gap-2.5 min-w-[210px]">
@@ -630,8 +681,8 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setPermissionsTarget(person)}
-                              title="View full permissions breakdown"
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                              title={`Inspect full permissions breakdown for ${person.name}`}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800/60 px-2.5 py-1 rounded-lg transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40"
                             >
                               <SlidersHorizontal className="w-3 h-3" strokeWidth={2} />
                               <span>All Sections ({ALL_SUBTAB_IDS.length})</span>
@@ -641,8 +692,8 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setPermissionsTarget(person)}
-                                title="View permissions breakdown"
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition-colors cursor-pointer"
+                                title={`Inspect full permissions breakdown for ${person.name}`}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold tabular-nums bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
                               >
                                 <SlidersHorizontal className="w-2.5 h-2.5" strokeWidth={2} />
                                 <span>
@@ -652,6 +703,13 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
 
                               {hasMovements && (
                                 <span
+                                  title={`Unit Movements permission: ${
+                                    person.is_admin
+                                      ? 'Full Access'
+                                      : canInputMovements
+                                        ? 'Can Input'
+                                        : 'View Only'
+                                  }`}
                                   className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
                                     person.is_admin || canInputMovements
                                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
@@ -669,6 +727,13 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
 
                               {hasVisits && (
                                 <span
+                                  title={`Barangay Visits permission: ${
+                                    person.is_admin
+                                      ? 'Full Access'
+                                      : canEncodeVisits
+                                        ? 'Can Encode'
+                                        : 'View Only'
+                                  }`}
                                   className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
                                     person.is_admin || canEncodeVisits
                                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
@@ -686,6 +751,13 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
 
                               {hasTagging && (
                                 <span
+                                  title={`MCO Active/Dormant Tagging permission: ${
+                                    person.is_admin
+                                      ? 'Full Access'
+                                      : canEditTagging
+                                        ? 'Can Upload & Tag'
+                                        : 'View Only'
+                                  }`}
                                   className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
                                     person.is_admin || canEditTagging
                                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
@@ -702,6 +774,17 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                               )}
 
                               <span
+                                title={`SBU Calendar permission: ${
+                                  person.is_admin
+                                    ? 'Full Access'
+                                    : isSecretary && canEditCalendar
+                                      ? 'Secretary + Editor'
+                                      : isSecretary
+                                        ? 'Secretary'
+                                        : canEditCalendar
+                                          ? 'Create & Edit'
+                                          : 'View Only'
+                                }`}
                                 className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
                                   person.is_admin || canEditCalendar || isSecretary
                                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
@@ -722,6 +805,13 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
 
                               {hasLoadCollection && (
                                 <span
+                                  title={`Daily Load Collection permission: ${
+                                    person.is_admin
+                                      ? 'Full Access'
+                                      : canInputLoadCollection
+                                        ? 'Can Input'
+                                        : 'View Only'
+                                  }`}
                                   className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
                                     person.is_admin || canInputLoadCollection
                                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
@@ -738,14 +828,18 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                               )}
 
                               {hasTravelAllowances && (person.is_admin || canApproveAllowances) && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800">
+                                <span
+                                  title="Can approve or reject Travel Allowance requests"
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                                >
                                   Allowances: Approver
                                 </span>
                               )}
 
-                              {visibleSubtabs.slice(0, 3).map((subId) => (
+                              {displayedSubtabs.map((subId) => (
                                 <span
                                   key={subId}
+                                  title={`Authorized sub-tab: ${getSubtabLabel(subId)}`}
                                   className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70"
                                 >
                                   {getSubtabLabel(subId)}
@@ -755,11 +849,26 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                               {visibleSubtabs.length > 3 && (
                                 <button
                                   type="button"
-                                  onClick={() => setPermissionsTarget(person)}
-                                  title="View all permitted sections"
-                                  className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition-colors cursor-pointer"
+                                  aria-expanded={isSubtabsExpanded}
+                                  onClick={() => toggleExpandedSubtabs(person.id)}
+                                  title={
+                                    isSubtabsExpanded
+                                      ? `Collapse extra authorized sub-tabs for ${person.name}`
+                                      : `Show all ${visibleSubtabs.length} authorized sub-tabs for ${person.name}`
+                                  }
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums bg-teal-50/80 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70 hover:bg-teal-100 dark:hover:bg-teal-900/60 hover:border-teal-300 dark:hover:border-teal-600 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/40"
                                 >
-                                  +{visibleSubtabs.length - 3} more
+                                  {isSubtabsExpanded ? (
+                                    <>
+                                      <span>Show less</span>
+                                      <ChevronUp className="w-2.5 h-2.5" strokeWidth={2.2} />
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span>+{visibleSubtabs.length - 3} more</span>
+                                      <ChevronDown className="w-2.5 h-2.5" strokeWidth={2.2} />
+                                    </>
+                                  )}
                                 </button>
                               )}
                             </div>
@@ -791,6 +900,7 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
                               openActionMenu(e.currentTarget, person);
                             }}
                             aria-label={`Actions for ${person.name}`}
+                            title={`Actions for ${person.name} (@${person.username})`}
                             aria-haspopup="menu"
                             aria-expanded={isMenuActive}
                             className={`inline-flex items-center justify-center p-1.5 rounded-full border transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-95 ${
@@ -879,7 +989,7 @@ export const AdminPersonnelView: React.FC<AdminPersonnelViewProps> = ({
 
           {/* Subtext info footer below Accounts table */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-4 py-3 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap tabular-nums">
               <span>
                 Showing <strong className="text-slate-700 dark:text-slate-200">{filteredPersonnel.length}</strong> of{' '}
                 <strong className="text-slate-700 dark:text-slate-200">{personnelList.length}</strong> accounts registered

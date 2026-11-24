@@ -868,7 +868,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                 <div className="px-3 py-2 rounded-lg bg-teal-50/80 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/70 text-[11px] font-medium text-teal-800 dark:text-teal-200 flex items-center gap-2">
                   <Repeat className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    Editing occurrence <strong>{editingOccurrence?.occurrenceDate}</strong> only — saving will detach it as a standalone event.
+                    Editing occurrence <strong>{editingOccurrence?.occurrenceDate}</strong> only; saving will detach it as a standalone event.
                   </span>
                 </div>
               ) : (

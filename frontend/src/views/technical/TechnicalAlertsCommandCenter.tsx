@@ -36,6 +36,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   STICKY_RIGHT_SHADOW_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
   useHorizontalScrollShadow,
@@ -978,7 +979,7 @@ export const TechnicalAlertsCommandCenter: React.FC<TechnicalAlertsCommandCenter
             <div className="h-56 w-full rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-6 flex flex-col items-center justify-center text-center gap-2">
               <FileCheck2 className="w-5 h-5 text-slate-400" strokeWidth={1.85} />
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400 max-w-sm">
-                No service memos logged yet — dispatch resolution metrics will appear here
+                No service memos logged yet; dispatch resolution metrics will appear here.
               </p>
             </div>
           ) : (
@@ -1338,6 +1339,7 @@ export const TechnicalAlertsCommandCenter: React.FC<TechnicalAlertsCommandCenter
                     <tr
                       key={row.key}
                       onClick={() => handlePrimaryRowAction(row)}
+                      {...getClickableRowProps(() => handlePrimaryRowAction(row))}
                       className={getTableRowClass(true, isMenuActive)}
                     >
                       <td className={`py-3 px-3.5 whitespace-nowrap ${cellClass}`}>

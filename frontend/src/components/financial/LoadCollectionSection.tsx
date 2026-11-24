@@ -23,6 +23,7 @@ import {
   TableThead,
   TABLE_BODY_CLASS,
   STICKY_RIGHT_SHADOW_CLASS,
+  getClickableRowProps,
   getTableCellClass,
   getTableRowClass,
   useHorizontalScrollShadow,
@@ -735,6 +736,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
                     <tr
                       key={rec.id}
                       onClick={() => setDetailsRecord(rec)}
+                      {...getClickableRowProps(() => setDetailsRecord(rec))}
                       className={getTableRowClass(true, isRowActive)}
                     >
                       <td className={`py-2.5 pl-4 pr-2 whitespace-nowrap tabular-nums ${cellClass}`}>
