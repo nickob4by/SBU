@@ -12,6 +12,8 @@ import {
   Sparkles,
   PenTool,
   ChevronRight,
+  GitCompare,
+  Check,
 } from 'lucide-react';
 import {
   AccountDrilldownSpec,
@@ -26,10 +28,6 @@ import {
 } from '../../types/monthlyReport';
 import { IconBox } from '../common/IconBox';
 import {
-  RoundedSelect,
-  type RoundedSelectOption,
-} from '../common/RoundedSelect';
-import {
   TableContainer,
   TableThead,
   TABLE_BODY_CLASS,
@@ -37,20 +35,21 @@ import {
   getClickableRowProps,
 } from '../common/TableContainer';
 import { AccountDrilldownModal } from './MonthlyReportModals';
+import {
+  MultiMonthStatementSection,
+  mapStatementFilterToMultiMonthSection,
+} from './multiMonthComparison';
 
 interface MonthlyReportSubTabsProps {
   report: MonthlyReport;
   allReports: MonthlyReport[];
   baselineReport: MonthlyReport | null;
   excludeNea: boolean;
-  compareValue?: string;
-  onCompareChange?: (val: string) => void;
-  hasPriorYear?: boolean;
-  hasJanBaseline?: boolean;
   activeTab?: DetailTab;
   onTabChange?: (tab: DetailTab) => void;
   drilldownKey?: string | null;
   onDrilldownKeyChange?: (key: string | null) => void;
+  onOpenMultiMonthCompare?: (defaultSection?: MultiMonthStatementSection) => void;
 }
 
 type DetailTab = 'statements' | 'ledgers' | 'minutes';
@@ -81,19 +80,19 @@ function getTrialBalanceFilterGroup(acct: { code: string; group: string }): Excl
   return 'Control Accounts';
 }
 
+const TOOLBAR_MOTION_CLASS =
+  'transition-[color,background-color,border-color,opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400';
+
 export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
   report,
   allReports,
   baselineReport,
   excludeNea,
-  compareValue = 'prev',
-  onCompareChange,
-  hasPriorYear = false,
-  hasJanBaseline = false,
   activeTab: controlledTab,
   onTabChange,
   drilldownKey: controlledDrilldownKey,
   onDrilldownKeyChange,
+  onOpenMultiMonthCompare,
 }) => {
   const [internalTab, setInternalTab] = useState<DetailTab>('statements');
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>('All');
@@ -636,25 +635,6 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
       ? `% vs ${priorLabel}`
       : `₱ vs ${priorLabel}`;
 
-  const compareOptions: RoundedSelectOption[] = useMemo(() => {
-    const opts: RoundedSelectOption[] = [{ value: 'prev', label: 'Previous Month' }];
-    if (hasPriorYear) {
-      opts.push({ value: 'yoy', label: 'Same Month Prior Year (YoY)' });
-    }
-    if (hasJanBaseline) {
-      opts.push({ value: 'jan', label: 'Jan Baseline' });
-    }
-    for (const rep of allReports) {
-      opts.push({
-        value: rep.id,
-        label: `${rep.label}${rep.version > 1 ? ` (v${rep.version})` : ''}`,
-        badge: formatShortMonth(rep.period, rep.label),
-        group: 'Specific Month',
-      });
-    }
-    return opts;
-  }, [allReports, hasPriorYear, hasJanBaseline]);
-
   return (
     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
       {/* Sub-Tab Bar */}
@@ -670,9 +650,9 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
             id="tab-statements"
             aria-selected={activeTab === 'statements'}
             onClick={() => setActiveTab('statements')}
-            className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold rounded-t-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400 ${
               activeTab === 'statements'
-                ? 'text-[#006784] dark:text-teal-300 border-b-2 border-[#006784] dark:border-teal-400'
+                ? 'text-[#006784] dark:text-teal-300 border-b-2 border-[#006784] dark:border-teal-400 bg-white/80 dark:bg-slate-900/60'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border-b-2 border-transparent'
             }`}
           >
@@ -686,9 +666,9 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
             id="tab-ledgers"
             aria-selected={activeTab === 'ledgers'}
             onClick={() => setActiveTab('ledgers')}
-            className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold rounded-t-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400 ${
               activeTab === 'ledgers'
-                ? 'text-[#006784] dark:text-teal-300 border-b-2 border-[#006784] dark:border-teal-400'
+                ? 'text-[#006784] dark:text-teal-300 border-b-2 border-[#006784] dark:border-teal-400 bg-white/80 dark:bg-slate-900/60'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border-b-2 border-transparent'
             }`}
           >
@@ -706,9 +686,9 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
               id="tab-minutes"
               aria-selected={activeTab === 'minutes'}
               onClick={() => setActiveTab('minutes')}
-              className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold rounded-t-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400 ${
                 activeTab === 'minutes'
-                  ? 'text-[#006784] dark:text-teal-300 border-b-2 border-[#006784] dark:border-teal-400'
+                  ? 'text-[#006784] dark:text-teal-300 border-b-2 border-[#006784] dark:border-teal-400 bg-white/80 dark:bg-slate-900/60'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border-b-2 border-transparent'
               }`}
             >
@@ -738,12 +718,77 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
       {activeTab === 'statements' && (
         <div role="tabpanel" aria-labelledby="tab-statements" className="p-5 space-y-5">
           {/* Interactive Financial Statements Filters & Comparables Toolbar */}
-          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-              {/* Section Filter Pills */}
+          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5 min-w-0">
+            {/* Top Toolbar Row: Search + Filter Toggles (left) & Compare Periods (right) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                <div className="relative flex-1 min-w-44 sm:min-w-52 max-w-xs">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={stmtSearch}
+                    onChange={(e) => setStmtSearch(e.target.value)}
+                    placeholder="Filter account name..."
+                    aria-label="Filter financial statement line items"
+                    className={`min-h-11 sm:min-h-0 sm:h-8 w-full pl-8 pr-2.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus-visible:border-[#006784] focus-visible:ring-2 focus-visible:ring-[#006784]/25 ${TOOLBAR_MOTION_CLASS}`}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  aria-pressed={hideZeroLines}
+                  onClick={() => setHideZeroLines((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 sm:h-8 px-2.5 rounded-lg text-xs font-semibold border whitespace-nowrap cursor-pointer ${TOOLBAR_MOTION_CLASS} ${
+                    hideZeroLines
+                      ? 'bg-teal-50 dark:bg-teal-950/60 text-[#00556E] dark:text-teal-200 border-[#006784]/55 dark:border-teal-400/50 shadow-xs'
+                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {hideZeroLines && (
+                    <Check className="w-3.5 h-3.5 text-[#006784] dark:text-teal-300 shrink-0" strokeWidth={2.5} />
+                  )}
+                  <span>Hide ₱0.00 Rows</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={!compactCols}
+                  onClick={() => setCompactCols((v) => !v)}
+                  title="Toggle Side-by-Side comparison columns vs. compact single-variance view"
+                  className={`inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 sm:h-8 px-2.5 rounded-lg text-xs font-semibold border whitespace-nowrap cursor-pointer ${TOOLBAR_MOTION_CLASS} ${
+                    !compactCols
+                      ? 'bg-teal-50 dark:bg-teal-950/60 text-[#00556E] dark:text-teal-200 border-[#006784]/55 dark:border-teal-400/50 shadow-xs'
+                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {!compactCols && (
+                    <Check className="w-3.5 h-3.5 text-[#006784] dark:text-teal-300 shrink-0" strokeWidth={2.5} />
+                  )}
+                  <span>Side-by-Side</span>
+                </button>
+              </div>
+
+              {onOpenMultiMonthCompare && allReports.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenMultiMonthCompare(
+                      mapStatementFilterToMultiMonthSection(stmtSectionFilter)
+                    )
+                  }
+                  className={`ml-auto shrink-0 inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 sm:h-8 px-3.5 rounded-lg text-xs font-semibold bg-[#006784] hover:bg-[#004E64] text-white shadow-xs whitespace-nowrap cursor-pointer ${TOOLBAR_MOTION_CLASS}`}
+                >
+                  <GitCompare className="w-3.5 h-3.5" />
+                  <span>Compare Periods</span>
+                </button>
+              )}
+            </div>
+
+            {/* Bottom Row: Statement Filter Pills (left) & Compact Variance Toggles (right) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/60 min-w-0">
               <div
-                className="flex flex-wrap items-center gap-1.5"
-                role="group"
+                className="flex flex-wrap items-center gap-1.5 min-w-0"
+                role="tablist"
                 aria-label="Statement section filter"
               >
                 {(
@@ -762,11 +807,13 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                     <button
                       key={pill}
                       type="button"
+                      role="tab"
+                      aria-selected={active}
                       onClick={() => setStmtSectionFilter(pill)}
-                      className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`min-h-11 sm:min-h-0 sm:h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${TOOLBAR_MOTION_CLASS} ${
                         active
-                          ? 'bg-[#006784] text-white shadow-xs'
-                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          ? 'bg-[#006784] text-white shadow-xs ring-1 ring-[#006784]'
+                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {pill}
@@ -775,74 +822,11 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                 })}
               </div>
 
-              {/* Quick Search, Compare With Selector, Hide Zero & Compact Toggles */}
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <div className="relative w-full sm:w-48">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="search"
-                    value={stmtSearch}
-                    onChange={(e) => setStmtSearch(e.target.value)}
-                    placeholder="Filter account name..."
-                    aria-label="Filter financial statement line items"
-                    className="h-8 w-full pl-8 pr-2.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#006784]"
-                  />
-                </div>
-
-                {allReports.length >= 2 && (
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                    <span className="whitespace-nowrap">Compare:</span>
-                    <RoundedSelect
-                      ariaLabel="Compare statement with period"
-                      value={compareValue}
-                      options={compareOptions}
-                      onChange={(val) => onCompareChange?.(val)}
-                      size="sm"
-                      align="right"
-                      menuWidthClass="min-w-[230px] w-max"
-                    />
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  aria-pressed={hideZeroLines}
-                  onClick={() => setHideZeroLines((v) => !v)}
-                  className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
-                    hideZeroLines
-                      ? 'bg-teal-50 dark:bg-teal-950/50 text-[#006784] dark:text-teal-300 border-[#006784]/40'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  Hide ₱0.00 Rows
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={compactCols}
-                  onClick={() => setCompactCols((v) => !v)}
-                  title="Switch between full side-by-side comparison columns and compact single-variance view"
-                  className={`h-8 px-2.5 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
-                    compactCols
-                      ? 'bg-teal-50 dark:bg-teal-950/50 text-[#006784] dark:text-teal-300 border-[#006784]/40'
-                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {compactCols ? 'Compact Columns' : 'Side-by-Side'}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Click any line item to open its subsidiary ledger breakdown &amp; multi-month trend modal.
-                {baselineReport ? ` Comparing ${currentShortLabel} vs ${compHeaderLabel}.` : ''}
-              </p>
               {compactCols && (
                 <div
                   role="group"
                   aria-label="Compact variance display mode"
-                  className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0"
+                  className="ml-auto inline-flex flex-wrap rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 shrink-0"
                 >
                   {(
                     [
@@ -854,8 +838,9 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                     <button
                       key={mode}
                       type="button"
+                      aria-pressed={varianceMode === mode}
                       onClick={() => setVarianceMode(mode)}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`min-h-9 sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded-md text-[11px] font-semibold cursor-pointer ${TOOLBAR_MOTION_CLASS} ${
                         varianceMode === mode
                           ? 'bg-white dark:bg-slate-900 text-[#006784] dark:text-teal-300 shadow-xs'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1277,15 +1262,21 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
       {activeTab === 'ledgers' && (
         <div role="tabpanel" aria-labelledby="tab-ledgers" className="p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Account type filter">
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin"
+              role="tablist"
+              aria-label="Account type filter"
+            >
               {(['All', 'Control Accounts', 'Barangay AR', 'Coordinator Advances'] as LedgerFilter[]).map((grp) => (
                 <button
                   key={grp}
                   type="button"
+                  role="tab"
+                  aria-selected={ledgerFilter === grp}
                   onClick={() => setLedgerFilter(grp)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400 ${
                     ledgerFilter === grp
-                      ? 'bg-[#006784] text-white shadow-xs'
+                      ? 'bg-[#006784] text-white shadow-xs ring-1 ring-[#006784]'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
@@ -1294,16 +1285,28 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
               ))}
             </div>
 
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={ledgerSearch}
-                onChange={(e) => setLedgerSearch(e.target.value)}
-                placeholder="Search code or account title..."
-                aria-label="Filter subsidiary ledger accounts"
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#006784]"
-              />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-64">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={ledgerSearch}
+                  onChange={(e) => setLedgerSearch(e.target.value)}
+                  placeholder="Search code or account title..."
+                  aria-label="Filter subsidiary ledger accounts"
+                  className="h-8 w-full pl-8 pr-3 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus-visible:border-[#006784] focus-visible:ring-2 focus-visible:ring-[#006784]/25"
+                />
+              </div>
+              {onOpenMultiMonthCompare && allReports.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => onOpenMultiMonthCompare('Trial Balance')}
+                  className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold bg-[#006784] hover:bg-[#004E64] text-white shadow-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400"
+                >
+                  <GitCompare className="w-3.5 h-3.5" />
+                  <span>Compare Periods</span>
+                </button>
+              )}
             </div>
           </div>
 

@@ -85,7 +85,7 @@ export const RoundedSelect: React.FC<RoundedSelectProps> = ({
           if (disabled) return;
           setIsOpen((open) => !open);
         }}
-        className={`inline-flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 dark:border-slate-700 font-semibold focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 transition-[background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap ${
+        className={`inline-flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 dark:border-slate-700 font-semibold focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 transition-[background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap ${
           disabled
             ? 'bg-slate-100/70 dark:bg-slate-800/50 text-slate-400 dark:text-slate-500 opacity-70 cursor-not-allowed'
             : 'bg-slate-50/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100/80 dark:hover:bg-slate-700/80 cursor-pointer'
@@ -135,7 +135,7 @@ export const RoundedSelect: React.FC<RoundedSelectProps> = ({
                   onChange(opt.value);
                   setIsOpen(false);
                 }}
-                className={`w-full rounded-xl px-3 py-2 text-left text-sm flex items-center justify-between gap-3 transition-colors ${
+                className={`w-full rounded-xl px-3 py-2 text-left text-sm flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#006784] dark:focus-visible:outline-teal-400 ${
                   opt.disabled
                     ? 'opacity-40 cursor-not-allowed text-slate-400'
                     : isSelected

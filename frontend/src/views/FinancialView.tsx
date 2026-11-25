@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   FileSpreadsheet,
   Plus,
-  GitCompare,
   Trash2,
   Loader2,
   AlertCircle,
@@ -31,7 +30,11 @@ import { MonthlyReportCharts } from '../components/financial/MonthlyReportCharts
 import { MonthlyReportSubTabs } from '../components/financial/MonthlyReportSubTabs';
 import { MonthlyReportUploadModal } from '../components/financial/MonthlyReportUploadModal';
 import { DeleteMonthlyReportModal } from '../components/financial/DeleteMonthlyReportModal';
-import { ReconciliationHealthModal } from '../components/financial/MonthlyReportModals';
+import {
+  MultiMonthComparisonModal,
+  ReconciliationHealthModal,
+} from '../components/financial/MonthlyReportModals';
+import { MultiMonthStatementSection } from '../components/financial/multiMonthComparison';
 import { LoadCollectionSection } from '../components/financial/LoadCollectionSection';
 import { useNotification } from '../context/NotificationContext';
 import { PersonnelAccount } from '../types/auth';
@@ -59,14 +62,22 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
   // "ALL" => All Months Trend, otherwise MonthlyReport.id
   const [selectedReportId, setSelectedReportId] = useState<string>('');
   const [explicitYear, setExplicitYear] = useState<string>('');
-  const [compareMode, setCompareMode] = useState(false);
-  const [comparePreset, setComparePreset] = useState<'prev' | 'yoy' | 'jan' | 'custom'>('prev');
-  const [compareReportId, setCompareReportId] = useState<string>('');
   const [excludeNea, setExcludeNea] = useState(false);
 
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isHealthOpen, setIsHealthOpen] = useState(false);
+  const [isMultiCompareOpen, setIsMultiCompareOpen] = useState(false);
+  const [multiCompareInitialSection, setMultiCompareInitialSection] =
+    useState<MultiMonthStatementSection>('All Statements Overview');
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+
+  const openMultiMonthCompare = useCallback(
+    (section: MultiMonthStatementSection = 'All Statements Overview') => {
+      setMultiCompareInitialSection(section);
+      setIsMultiCompareOpen(true);
+    },
+    []
+  );
   const [reportToDelete, setReportToDelete] = useState<MonthlyReport | null>(null);
   const [detailTab, setDetailTab] = useState<'statements' | 'ledgers' | 'minutes'>('statements');
   const [drilldownKey, setDrilldownKey] = useState<string | null>(null);
@@ -107,17 +118,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
           if (prev && list.some((r) => r.id === prev)) return prev;
           return list[list.length - 1].id;
         });
-        setCompareReportId((prev) => {
-          if (prev && list.some((r) => r.id === prev)) return prev;
-          return list[0].id;
-        });
-        if (list.length < 2) {
-          setCompareMode(false);
-        }
       } else {
         setSelectedReportId('');
-        setCompareReportId('');
-        setCompareMode(false);
       }
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Unable to load monthly reports.');
@@ -206,80 +208,11 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
 
   const detailReport = selectedReport || reports[reports.length - 1] || null;
 
-  const { prevMonthReport, priorYearReport, janBaselineReport } = useMemo(() => {
-    if (!detailReport) {
-      return { prevMonthReport: null, priorYearReport: null, janBaselineReport: null };
-    }
-    const idx = reports.findIndex((r) => r.id === detailReport.id);
-    const prev = idx > 0 ? reports[idx - 1] : null;
-    const yrStr = detailReport.period.slice(0, 4);
-    const mmStr = detailReport.period.slice(5, 7);
-    const yrNum = Number(yrStr);
-    const yoyTarget = Number.isFinite(yrNum) ? `${yrNum - 1}-${mmStr}` : '';
-    const yoyMatches = yoyTarget ? reports.filter((r) => r.period === yoyTarget) : [];
-    const yoy = yoyMatches.length > 0 ? yoyMatches[yoyMatches.length - 1] : null;
-
-    const janMatches = reports.filter(
-      (r) => r.period === `${yrStr}-01` && r.id !== detailReport.id
-    );
-    const jan = janMatches.length > 0 ? janMatches[janMatches.length - 1] : null;
-    return { prevMonthReport: prev, priorYearReport: yoy, janBaselineReport: jan };
-  }, [detailReport, reports]);
-
-  const resolvedCompareReport = useMemo(() => {
+  const prevMonthReport = useMemo(() => {
     if (!detailReport) return null;
-    if (!compareMode) return prevMonthReport;
-    if (comparePreset === 'yoy') return priorYearReport || prevMonthReport;
-    if (comparePreset === 'jan') return janBaselineReport || prevMonthReport;
-    if (comparePreset === 'prev') return prevMonthReport;
-    return reports.find((r) => r.id === compareReportId) || prevMonthReport;
-  }, [
-    detailReport,
-    compareMode,
-    comparePreset,
-    compareReportId,
-    prevMonthReport,
-    priorYearReport,
-    janBaselineReport,
-    reports,
-  ]);
-
-  const compareValue = useMemo(() => {
-    if (!compareMode) return 'prev';
-    if (comparePreset === 'yoy' && priorYearReport) return 'yoy';
-    if (comparePreset === 'jan' && janBaselineReport) return 'jan';
-    if (comparePreset === 'custom' && compareReportId) return compareReportId;
-    return 'prev';
-  }, [compareMode, comparePreset, compareReportId, priorYearReport, janBaselineReport]);
-
-  const handleCompareChange = (val: string) => {
-    if (selectedReportId === 'ALL' && reports.length > 0) {
-      setSelectedReportId(reports[reports.length - 1].id);
-    }
-    if (val === 'prev') {
-      setComparePreset('prev');
-      setCompareMode(false);
-      return;
-    }
-    if (val === 'yoy') {
-      setComparePreset('yoy');
-      if (priorYearReport) setCompareReportId(priorYearReport.id);
-      setCompareMode(true);
-      return;
-    }
-    if (val === 'jan') {
-      setComparePreset('jan');
-      if (janBaselineReport) setCompareReportId(janBaselineReport.id);
-      setCompareMode(true);
-      return;
-    }
-    setComparePreset('custom');
-    setCompareReportId(val);
-    setCompareMode(true);
-  };
-
-  const compareReport = compareMode ? resolvedCompareReport : null;
-  const detailBaselineReport = resolvedCompareReport;
+    const idx = reports.findIndex((r) => r.id === detailReport.id);
+    return idx > 0 ? reports[idx - 1] : null;
+  }, [detailReport, reports]);
 
   const yearOptions: RoundedSelectOption[] = useMemo(
     () =>
@@ -294,61 +227,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
     [availableYears, reports]
   );
 
-  const compareOptions: RoundedSelectOption[] = useMemo(() => {
-    const opts: RoundedSelectOption[] = [{ value: 'prev', label: 'Previous Month' }];
-    if (priorYearReport) {
-      opts.push({
-        value: 'yoy',
-        label: 'Same Month Prior Year (YoY)',
-        badge: formatShortMonth(priorYearReport.period, priorYearReport.label),
-      });
-    }
-    if (janBaselineReport) {
-      opts.push({
-        value: 'jan',
-        label: 'Jan Baseline',
-        badge: formatShortMonth(janBaselineReport.period, janBaselineReport.label),
-      });
-    }
-    for (const rep of reports) {
-      opts.push({
-        value: rep.id,
-        label: `${rep.label}${rep.version > 1 ? ` (v${rep.version})` : ''}`,
-        badge: formatShortMonth(rep.period, rep.label),
-        group: 'Specific Month',
-      });
-    }
-    return opts;
-  }, [reports, priorYearReport, janBaselineReport]);
-
   const reconciliationHealth = useMemo(
     () => (detailReport ? computeReconciliationHealth(detailReport) : null),
     [detailReport]
   );
-
-  const handleToggleCompare = () => {
-    setCompareMode((prev) => {
-      const next = !prev;
-      if (next) {
-        if (selectedReportId === 'ALL' && reports.length > 0) {
-          setSelectedReportId(reports[reports.length - 1].id);
-        }
-        if (reports.length > 1) {
-          const activeId =
-            selectedReportId === 'ALL' ? reports[reports.length - 1].id : selectedReportId;
-          if (!compareReportId || compareReportId === activeId) {
-            const fallback =
-              prevMonthReport || reports.find((r) => r.id !== activeId) || reports[0];
-            setCompareReportId(fallback.id);
-          }
-          setComparePreset('custom');
-        }
-      } else {
-        setComparePreset('prev');
-      }
-      return next;
-    });
-  };
 
   const handleDeleteReport = async (reportId: string, adminPassword: string) => {
     await api.deleteMonthlyReport(reportId, adminPassword);
@@ -546,11 +428,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
                 {reports.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedReportId('ALL');
-                      setCompareMode(false);
-                      setComparePreset('prev');
-                    }}
+                    onClick={() => setSelectedReportId('ALL')}
                     className={`h-9 inline-flex items-center px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       selectedReportId === 'ALL'
                         ? 'bg-amber-500 text-white shadow-xs'
@@ -562,39 +440,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
                 )}
               </div>
 
-              {/* Compare With... + Exclude NEA Pass-Through Grants Switch */}
+              {/* Exclude NEA Pass-Through Grants Switch */}
               <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2.5">
-                {/* Compare Toggle + Dropdown */}
-                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleToggleCompare}
-                    disabled={reports.length < 2}
-                    aria-pressed={compareMode}
-                    className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-semibold border whitespace-nowrap transition-colors cursor-pointer disabled:opacity-40 ${
-                      compareMode
-                        ? 'bg-teal-50 dark:bg-teal-950/50 text-[#006784] dark:text-teal-300 border-[#006784]/40'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    <GitCompare className="w-3.5 h-3.5 shrink-0" />
-                    Compare With...
-                  </button>
-
-                  {compareMode && reports.length >= 2 && (
-                    <RoundedSelect
-                      ariaLabel="Comparison baseline month"
-                      value={compareValue}
-                      options={compareOptions}
-                      onChange={handleCompareChange}
-                      align="right"
-                      menuWidthClass="min-w-[230px] w-max"
-                      wrapperClassName="inline-block min-w-0 max-w-full"
-                      triggerClassName="max-w-full text-xs font-medium"
-                    />
-                  )}
-                </div>
-
                 {/* Exclude NEA Pass-Through Grants Switch */}
                 <button
                   type="button"
@@ -661,8 +508,6 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
               <MonthlyReportCharts
                 reports={reports}
                 selectedReport={selectedReport}
-                compareMode={compareMode}
-                compareReport={compareReport}
                 excludeNea={excludeNea}
                 onSelectReportId={(id) => setSelectedReportId(id)}
                 onFocusPerformanceStatement={() => {
@@ -686,16 +531,15 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
                   <MonthlyReportSubTabs
                     report={detailReport}
                     allReports={reports}
-                    baselineReport={detailBaselineReport}
+                    baselineReport={prevMonthReport}
                     excludeNea={excludeNea}
-                    compareValue={compareValue}
-                    onCompareChange={handleCompareChange}
-                    hasPriorYear={Boolean(priorYearReport)}
-                    hasJanBaseline={Boolean(janBaselineReport)}
                     activeTab={detailTab}
                     onTabChange={setDetailTab}
                     drilldownKey={drilldownKey}
                     onDrilldownKeyChange={setDrilldownKey}
+                    onOpenMultiMonthCompare={(section) =>
+                      openMultiMonthCompare(section ?? 'All Statements Overview')
+                    }
                   />
                 </div>
               )}
@@ -709,6 +553,15 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
               onClose={() => setIsHealthOpen(false)}
               reportLabel={detailReport.label}
               health={reconciliationHealth}
+            />
+          )}
+          {reports.length >= 2 && (
+            <MultiMonthComparisonModal
+              isOpen={isMultiCompareOpen}
+              onClose={() => setIsMultiCompareOpen(false)}
+              reports={reports}
+              excludeNea={excludeNea}
+              initialSection={multiCompareInitialSection}
             />
           )}
           <MonthlyReportUploadModal

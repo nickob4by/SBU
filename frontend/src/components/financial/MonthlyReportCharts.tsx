@@ -24,7 +24,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   ArrowDownRight,
-  GitCompare,
   Sparkles,
   Search,
   ArrowUpDown,
@@ -44,18 +43,11 @@ import {
 } from '../../types/monthlyReport';
 import { IconBox } from '../common/IconBox';
 import { RoundedSelect } from '../common/RoundedSelect';
-import {
-  TableContainer,
-  TableThead,
-  TABLE_BODY_CLASS,
-} from '../common/TableContainer';
 import { DarkChartTooltip } from './DarkChartTooltip';
 
 interface MonthlyReportChartsProps {
   reports: MonthlyReport[];
   selectedReport: MonthlyReport | null; // null => All Months Trend
-  compareMode: boolean;
-  compareReport: MonthlyReport | null;
   excludeNea: boolean;
   onSelectReportId?: (reportId: string) => void;
   onFocusPerformanceStatement?: () => void;
@@ -136,8 +128,6 @@ const formatCompactDonutPhp = (val: number) => {
 export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
   reports,
   selectedReport,
-  compareMode,
-  compareReport,
   excludeNea,
   onSelectReportId,
   onFocusPerformanceStatement,
@@ -160,8 +150,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
   const latestReport = reports[reports.length - 1];
   const focusReport = selectedReport ?? latestReport;
   const focusIndex = focusReport ? reports.findIndex((r) => r.id === focusReport.id) : -1;
-  const previousReport = focusIndex > 0 ? reports[focusIndex - 1] : null;
-  const baselineReport = compareMode && compareReport ? compareReport : previousReport;
+  const baselineReport = focusIndex > 0 ? reports[focusIndex - 1] : null;
   const vsLabel = baselineReport
     ? `vs ${formatShortMonth(baselineReport.period, baselineReport.label)}`
     : '';
@@ -449,7 +438,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
     const pos = focusReport.position;
     const workingCapitalTiedUp =
       pos.trade_receivables + pos.advances_to_officers + pos.other_receivables;
-    const cashCompareTarget = !isAllMonths ? baselineReport : previousReport;
+    const cashCompareTarget = baselineReport;
 
     if (cashCompareTarget) {
       const cashDelta = pos.cash_and_equivalents - cashCompareTarget.position.cash_and_equivalents;
@@ -539,85 +528,6 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
       if (match) onSelectReportId(match.reportId);
     }
   };
-
-  // Comparison Table rows when compareMode is active
-  const comparisonRows =
-    compareMode && compareReport
-      ? (() => {
-          const a = computeAdjustedTotals(focusReport, excludeNea);
-          const b = computeAdjustedTotals(compareReport, excludeNea);
-          const rows = [
-            {
-              label: 'Load Income (Actual)',
-              valA: focusReport.performance.load_income.actual,
-              valB: compareReport.performance.load_income.actual,
-            },
-            {
-              label: 'Processing Fees (Actual)',
-              valA: focusReport.performance.processing_fees.actual,
-              valB: compareReport.performance.processing_fees.actual,
-            },
-            ...(!excludeNea
-              ? [
-                  {
-                    label: 'NEA Batch 1 & 2 Grants',
-                    valA: a.neaGrantsActual,
-                    valB: b.neaGrantsActual,
-                  },
-                ]
-              : []),
-            {
-              label: excludeNea ? 'Core Revenues (Excl. NEA)' : 'Total Revenues',
-              valA: a.revenuesActual,
-              valB: b.revenuesActual,
-              bold: true,
-            },
-            {
-              label: excludeNea ? 'Operating Expenses (Excl. NEA)' : 'Total Operating Expenses',
-              valA: a.operatingExpensesActual,
-              valB: b.operatingExpensesActual,
-            },
-            {
-              label: 'General & Admin Expenses',
-              valA: a.genAdminActual,
-              valB: b.genAdminActual,
-            },
-            {
-              label: 'Gross Margin',
-              valA: a.grossMarginActual,
-              valB: b.grossMarginActual,
-            },
-            {
-              label: 'Net Margin (Monthly)',
-              valA: a.netMarginActual,
-              valB: b.netMarginActual,
-              bold: true,
-            },
-            {
-              label: 'Net Margin (To Date)',
-              valA: a.netMarginToDate,
-              valB: b.netMarginToDate,
-            },
-            {
-              label: 'Cash & Cash Equivalents',
-              valA: focusReport.position.cash_and_equivalents,
-              valB: compareReport.position.cash_and_equivalents,
-            },
-            {
-              label: 'Trade Receivables',
-              valA: focusReport.position.trade_receivables,
-              valB: compareReport.position.trade_receivables,
-            },
-            {
-              label: 'Total Assets',
-              valA: focusReport.position.total_assets,
-              valB: compareReport.position.total_assets,
-              bold: true,
-            },
-          ];
-          return rows;
-        })()
-      : [];
 
   return (
     <div className="space-y-6">
@@ -1489,107 +1399,6 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Side-by-Side Comparison Table (Compare Mode) */}
-      {compareMode && compareReport && (
-        <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4 min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2.5">
-              <IconBox variant="teal">
-                <GitCompare className="w-[18px] h-[18px]" strokeWidth={1.85} />
-              </IconBox>
-              <div>
-                <h4 id="compare-table-caption" className="font-display text-sm font-semibold text-slate-900 dark:text-white">
-                  Side-by-Side Comparison: {focusReport.label} vs. {compareReport.label}
-                </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Variance computed as ({focusReport.label} − {compareReport.label})
-                  {excludeNea ? ' · Excluding NEA Pass-Through Grants' : ''}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <TableContainer
-            noVerticalScroll
-            tabIndex={0}
-            role="region"
-            aria-labelledby="compare-table-caption"
-          >
-            <table className="w-full text-left text-xs">
-              <TableThead>
-                <tr>
-                  <th className="py-2.5 px-3">Metric</th>
-                  <th className="py-2.5 px-3 text-right">
-                    {focusReport.label}
-                  </th>
-                  <th className="py-2.5 px-3 text-right">
-                    {compareReport.label}
-                  </th>
-                  <th className="py-2.5 px-3 text-right">
-                    ₱ Variance
-                  </th>
-                  <th className="py-2.5 px-3 text-right">
-                    % Change
-                  </th>
-                </tr>
-              </TableThead>
-              <tbody className={TABLE_BODY_CLASS}>
-                {comparisonRows.map((row) => {
-                  const diff = row.valA - row.valB;
-                  const pct = Math.abs(row.valB) > 0.01 ? (diff / Math.abs(row.valB)) * 100 : 0;
-                  const isPos = diff > 0.01;
-                  const isNeg = diff < -0.01;
-                  return (
-                    <tr
-                      key={row.label}
-                      className={`${
-                        row.bold
-                          ? 'bg-slate-50/80 dark:bg-slate-800/40 font-semibold'
-                          : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/20'
-                      }`}
-                    >
-                      <td className="py-2.5 px-3 border-b border-slate-100 dark:border-slate-800/60 text-slate-800 dark:text-slate-200">
-                        {row.label}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums border-b border-slate-100 dark:border-slate-800/60 text-slate-900 dark:text-white">
-                        {formatPhp(row.valA)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums border-b border-slate-100 dark:border-slate-800/60 text-slate-600 dark:text-slate-300">
-                        {formatPhp(row.valB)}
-                      </td>
-                      <td
-                        className={`py-2.5 px-3 text-right font-mono tabular-nums border-b border-slate-100 dark:border-slate-800/60 ${
-                          isPos
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : isNeg
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        {diff > 0 ? '+' : ''}
-                        {formatPhp(diff)}
-                      </td>
-                      <td
-                        className={`py-2.5 px-3 text-right font-mono tabular-nums border-b border-slate-100 dark:border-slate-800/60 ${
-                          isPos
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : isNeg
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        {diff > 0 ? '+' : ''}
-                        {pct.toFixed(1)}%
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableContainer>
-        </div>
-      )}
     </div>
   );
 };
