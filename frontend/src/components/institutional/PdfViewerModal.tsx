@@ -16,7 +16,7 @@ import {
   X,
   ZoomIn,
   ZoomOut,
-} from 'lucide-react';
+} from '../icons';
 import { api } from '../../api';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import {
@@ -467,7 +467,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
         {/* Document Metadata */}
         <div className="flex items-center gap-3 min-w-0 max-w-full sm:max-w-[40%]">
           <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-            <FileText className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <FileText className="w-[18px] h-[18px]" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

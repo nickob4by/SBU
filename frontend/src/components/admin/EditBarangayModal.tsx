@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapPin, X, Pencil, Loader2 } from 'lucide-react';
+import { MapPin, X, Pencil, Loader2 } from '../icons';
 import { useNotification } from '../../context/NotificationContext';
 import { BarangayItem } from '../../types/auth';
 import { API_BASE } from '../../config/apiConfig';
@@ -115,7 +115,7 @@ export const EditBarangayModal: React.FC<EditBarangayModalProps> = ({
         <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
           <div className="flex items-center gap-3">
             <IconBox variant="teal">
-              <MapPin className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <MapPin className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <span className="text-xs font-medium text-teal-700 dark:text-teal-400 block">
@@ -130,7 +130,7 @@ export const EditBarangayModal: React.FC<EditBarangayModalProps> = ({
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
-            <X className="w-4 h-4" strokeWidth={1.85} />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -191,7 +191,7 @@ export const EditBarangayModal: React.FC<EditBarangayModalProps> = ({
               disabled={loading || !name.trim()}
               className="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-medium text-xs shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
             >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" strokeWidth={1.85} /> : <Pencil className="w-4 h-4" strokeWidth={1.85} />}
+              {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Pencil className="w-4 h-4" />}
               <span>Save Changes</span>
             </button>
           </div>

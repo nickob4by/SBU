@@ -9,7 +9,7 @@ import {
   Loader2,
   AlertCircle,
   SlidersHorizontal,
-} from 'lucide-react';
+} from '../icons';
 import {
   PersonnelAccount,
   PersonnelType,
@@ -312,7 +312,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
         <div className="p-5 pb-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 shrink-0">
           <div className="flex items-center gap-3">
             <IconBox variant="teal">
-              <UserPlus className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <UserPlus className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <h2 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -329,7 +329,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
             aria-label="Close modal"
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" strokeWidth={1.85} />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -337,7 +337,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto overscroll-contain space-y-4">
           {error && (
             <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" strokeWidth={1.85} />
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>{error}</span>
             </div>
           )}
@@ -409,7 +409,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
                   onClick={handleGeneratePassword}
                   className="text-xs text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-300 font-medium flex items-center gap-1 cursor-pointer"
                 >
-                  <KeyRound className="w-3.5 h-3.5" strokeWidth={2} />
+                  <KeyRound className="w-3.5 h-3.5" />
                   <span>Generate</span>
                 </button>
               </div>
@@ -427,7 +427,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.85} /> : <Eye className="w-4 h-4" strokeWidth={1.85} />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -449,7 +449,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
           {/* Administrator Privilege Toggle */}
           <div className="p-3.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Shield className="w-[18px] h-[18px] text-amber-600 dark:text-amber-400 shrink-0" strokeWidth={1.85} />
+              <Shield className="w-[18px] h-[18px] text-amber-600 dark:text-amber-400 shrink-0" />
               <div>
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">Grant Administrator Privileges</p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -478,7 +478,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
                 <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" strokeWidth={2} />
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>Sub-Tab Section Permissions</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -720,7 +720,7 @@ export const CreatePersonnelModal: React.FC<CreatePersonnelModalProps> = ({
               disabled={loading}
               className="px-5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-medium text-xs shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
             >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" strokeWidth={1.85} /> : null}
+              {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : null}
               <span>{isEdit ? 'Save Changes' : 'Create Personnel Account'}</span>
             </button>
           </div>

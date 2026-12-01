@@ -12,7 +12,7 @@ import {
   Lock,
   Pencil,
   Check,
-} from 'lucide-react';
+} from '../icons';
 import { PersonnelAccount, SYSTEM_MODULES } from '../../types/auth';
 import { API_BASE } from '../../config/apiConfig';
 import { authFetch } from '../../utils/authToken';
@@ -239,7 +239,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
         <div className="p-5 pb-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
             <IconBox variant="teal">
-              <User className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <User className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <h2 className="font-display text-lg font-semibold tracking-[-0.015em] text-slate-900 dark:text-white">
@@ -256,7 +256,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
             aria-label="Close modal"
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" strokeWidth={1.85} />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -276,7 +276,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <Shield className="w-4 h-4" strokeWidth={1.85} />
+            <Shield className="w-4 h-4" />
             <span>Profile &amp; Permissions</span>
           </button>
           <button
@@ -293,7 +293,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <KeyRound className="w-4 h-4" strokeWidth={1.85} />
+            <KeyRound className="w-4 h-4" />
             <span>Change Password</span>
           </button>
 
@@ -373,9 +373,9 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                           className="p-1.5 rounded-lg bg-[#006784] hover:bg-[#004E64] text-white transition-colors shrink-0 disabled:opacity-50 cursor-pointer"
                         >
                           {savingContact ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
-                            <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                            <Check className="w-3.5 h-3.5" />
                           )}
                         </button>
                         <button
@@ -386,7 +386,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                           title="Cancel"
                           className="p-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 transition-colors shrink-0 cursor-pointer"
                         >
-                          <X className="w-3.5 h-3.5" strokeWidth={2} />
+                          <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       {contactError && (
@@ -405,7 +405,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                         title="Edit contact number"
                         className="p-1 rounded-md text-slate-400 hover:text-[#006784] dark:hover:text-teal-400 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors cursor-pointer shrink-0"
                       >
-                        <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
@@ -425,7 +425,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
 
                 {currentUser.is_admin ? (
                   <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/50 flex items-center gap-3 text-teal-900 dark:text-teal-100 text-sm">
-                    <Shield className="w-[18px] h-[18px] text-[#006784] dark:text-teal-400 shrink-0" strokeWidth={1.85} />
+                    <Shield className="w-[18px] h-[18px] text-[#006784] dark:text-teal-400 shrink-0" />
                     <div>
                       <p className="font-semibold">Full Cooperative Administrator Privileges</p>
                       <p className="text-xs text-teal-700 dark:text-teal-300/90 mt-0.5">
@@ -471,14 +471,14 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
               {error && (
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" strokeWidth={1.85} />
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
                   <span>{error}</span>
                 </div>
               )}
 
               {success && (
                 <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" strokeWidth={1.85} />
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span>{success}</span>
                 </div>
               )}
@@ -497,14 +497,14 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                     placeholder="Enter existing password"
                     className="w-full px-3 py-2 pl-9 pr-10 text-sm bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#006784]/25 focus:border-[#006784] dark:focus:ring-teal-500/25 dark:focus:border-teal-400 outline-none transition-colors"
                   />
-                  <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                  <Lock className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" />
                   <button
                     type="button"
                     onClick={() => setShowCurrent((prev) => !prev)}
                     aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
                     className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                   >
-                    {showCurrent ? <EyeOff className="w-4 h-4" strokeWidth={1.85} /> : <Eye className="w-4 h-4" strokeWidth={1.85} />}
+                    {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
@@ -523,14 +523,14 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                     placeholder="Minimum 4 characters"
                     className="w-full px-3 py-2 pl-9 pr-10 text-sm bg-white dark:bg-slate-800/80 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#006784]/25 focus:border-[#006784] dark:focus:ring-teal-500/25 dark:focus:border-teal-400 outline-none transition-colors"
                   />
-                  <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                  <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" />
                   <button
                     type="button"
                     onClick={() => setShowNew((prev) => !prev)}
                     aria-label={showNew ? 'Hide new password' : 'Show new password'}
                     className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                   >
-                    {showNew ? <EyeOff className="w-4 h-4" strokeWidth={1.85} /> : <Eye className="w-4 h-4" strokeWidth={1.85} />}
+                    {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
 
@@ -579,14 +579,14 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                         : 'border-slate-300 dark:border-slate-700 focus:ring-[#006784]/25 focus:border-[#006784] dark:focus:ring-teal-500/25 dark:focus:border-teal-400'
                     }`}
                   />
-                  <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                  <KeyRound className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" />
                   <button
                     type="button"
                     onClick={() => setShowConfirm((prev) => !prev)}
                     aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                     className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                   >
-                    {showConfirm ? <EyeOff className="w-4 h-4" strokeWidth={1.85} /> : <Eye className="w-4 h-4" strokeWidth={1.85} />}
+                    {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
 
@@ -595,7 +595,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                   {hasConfirmInput &&
                     (passwordsMatch ? (
                       <span className="inline-flex items-center gap-1 text-[#006784] dark:text-teal-400">
-                        <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                        <Check className="w-3.5 h-3.5" />
                         Passwords match
                       </span>
                     ) : (
@@ -618,7 +618,7 @@ export const PersonnelSettingsModal: React.FC<PersonnelSettingsModalProps> = ({
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-current" strokeWidth={1.85} />
+                      <Loader2 className="w-4 h-4 animate-spin text-current" />
                       <span>Updating Password...</span>
                     </>
                   ) : (

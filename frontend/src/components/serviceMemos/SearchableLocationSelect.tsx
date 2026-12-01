@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { MapPin, Search, ChevronDown, Check } from 'lucide-react';
+import { MapPin, Search, ChevronDown, Check } from '../icons';
 import { BarangayItem } from '../../types/auth';
 
 interface SearchableLocationSelectProps {
@@ -155,7 +155,7 @@ export const SearchableLocationSelect: React.FC<SearchableLocationSelectProps> =
               {opt.isVisited ? 'Visited' : 'Unvisited'}
             </span>
           )}
-          {selected && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" strokeWidth={2} />}
+          {selected && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
         </div>
       </button>
     );
@@ -195,7 +195,6 @@ export const SearchableLocationSelect: React.FC<SearchableLocationSelectProps> =
             className={`w-3.5 h-3.5 shrink-0 ${
               value ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400 dark:text-slate-500'
             }`}
-            strokeWidth={2}
           />
           <span
             className={`truncate ${
@@ -211,7 +210,6 @@ export const SearchableLocationSelect: React.FC<SearchableLocationSelectProps> =
         </span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
-          strokeWidth={2}
         />
       </button>
 
@@ -223,7 +221,7 @@ export const SearchableLocationSelect: React.FC<SearchableLocationSelectProps> =
         >
           <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 autoFocus
@@ -250,7 +248,7 @@ export const SearchableLocationSelect: React.FC<SearchableLocationSelectProps> =
                 }`}
               >
                 <span>{clearLabel}</span>
-                {!value && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" strokeWidth={2} />}
+                {!value && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
               </button>
             )}
             {targetOptions.length > 0 && (

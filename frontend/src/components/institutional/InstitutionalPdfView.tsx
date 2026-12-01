@@ -15,7 +15,7 @@ import {
   UploadCloud,
   User,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { api } from '../../api';
 import { useNotification } from '../../context/NotificationContext';
 import { PersonnelAccount } from '../../types/auth';
@@ -224,7 +224,7 @@ export const InstitutionalPdfView: React.FC<InstitutionalPdfViewProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <IconBox variant="teal">
-            <FileCheck className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <FileCheck className="w-[18px] h-[18px]" />
           </IconBox>
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -292,7 +292,7 @@ export const InstitutionalPdfView: React.FC<InstitutionalPdfViewProps> = ({
             onClick={handleOpenUploadClick}
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#006784] hover:bg-[#004E64] text-white text-xs font-semibold shadow-xs transition-colors shrink-0 cursor-pointer"
           >
-            <Plus className="w-4 h-4" strokeWidth={2.2} />
+            <Plus className="w-4 h-4" />
             Upload PDF
           </button>
         </div>

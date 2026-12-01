@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
-import { DollarSign, FileCheck2, Loader2, MapPin, X } from 'lucide-react';
+import { DollarSign, FileCheck2, Loader2, MapPin, X } from '../icons';
 import { FieldTravelSchedule, formatReadableDate } from '../../types/fieldTravel';
 import { NativeModalDialog } from '../common/NativeModalDialog';
 import { IconBox } from '../common/IconBox';
@@ -68,7 +68,7 @@ export const CreateAllowanceRequestModal: React.FC<CreateAllowanceRequestModalPr
       <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-950/40 shrink-0">
         <div className="flex items-center gap-3">
           <IconBox variant="teal">
-            <FileCheck2 className="w-[18px] h-[18px]" strokeWidth={1.9} />
+            <FileCheck2 className="w-[18px] h-[18px]" />
           </IconBox>
           <div>
             <h3
@@ -88,7 +88,7 @@ export const CreateAllowanceRequestModal: React.FC<CreateAllowanceRequestModalPr
           className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           aria-label="Close dialog"
         >
-          <X className="w-4 h-4" strokeWidth={2} />
+          <X className="w-4 h-4" />
         </button>
       </div>
 

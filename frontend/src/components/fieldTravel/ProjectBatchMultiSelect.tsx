@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from '../icons';
 
 export function parseProjectBatchList(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -138,7 +138,6 @@ export const ProjectBatchMultiSelect: React.FC<ProjectBatchMultiSelectProps> = (
           className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${
             open ? 'rotate-180' : ''
           }`}
-          strokeWidth={2}
         />
       </button>
 
@@ -200,7 +199,7 @@ export const ProjectBatchMultiSelect: React.FC<ProjectBatchMultiSelectProps> = (
                           : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600'
                       }`}
                     >
-                      {isSelected && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                      {isSelected && <Check className="w-3 h-3" />}
                     </span>
                   </button>
                 );

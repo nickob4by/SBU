@@ -14,7 +14,7 @@ import {
   ChevronRight,
   GitCompare,
   Check,
-} from 'lucide-react';
+} from '../icons';
 import {
   AccountDrilldownSpec,
   MonthlyReport,
@@ -745,7 +745,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                   }`}
                 >
                   {hideZeroLines && (
-                    <Check className="w-3.5 h-3.5 text-[#006784] dark:text-teal-300 shrink-0" strokeWidth={2.5} />
+                    <Check className="w-3.5 h-3.5 text-[#006784] dark:text-teal-300 shrink-0" />
                   )}
                   <span>Hide ₱0.00 Rows</span>
                 </button>
@@ -762,7 +762,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
                   }`}
                 >
                   {!compactCols && (
-                    <Check className="w-3.5 h-3.5 text-[#006784] dark:text-teal-300 shrink-0" strokeWidth={2.5} />
+                    <Check className="w-3.5 h-3.5 text-[#006784] dark:text-teal-300 shrink-0" />
                   )}
                   <span>Side-by-Side</span>
                 </button>
@@ -1417,7 +1417,7 @@ export const MonthlyReportSubTabs: React.FC<MonthlyReportSubTabsProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-start gap-3">
               <IconBox variant="teal">
-                <Users className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <Users className="w-[18px] h-[18px]" />
               </IconBox>
               <div>
                 <h4 className="font-display text-sm font-semibold text-slate-900 dark:text-white">

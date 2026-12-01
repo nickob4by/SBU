@@ -11,7 +11,7 @@ import {
   Search,
   UserCheck,
   X,
-} from 'lucide-react';
+} from '../components/icons';
 import { api } from '../api';
 import { useNotification } from '../context/NotificationContext';
 import { PersonnelAccount } from '../types/auth';

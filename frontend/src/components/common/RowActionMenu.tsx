@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { SbuIcon } from '../icons';
 import { RowActionMenuPortal, RowActionMenuState } from './RowActionMenuPortal';
 
 export type RowActionTone = 'view' | 'edit' | 'utility' | 'danger';
@@ -7,7 +7,7 @@ export type RowActionTone = 'view' | 'edit' | 'utility' | 'danger';
 export interface RowActionMenuItem {
   key: string;
   label: string;
-  icon: LucideIcon;
+  icon: SbuIcon;
   tone?: RowActionTone;
   onClick?: () => void;
   disabled?: boolean;

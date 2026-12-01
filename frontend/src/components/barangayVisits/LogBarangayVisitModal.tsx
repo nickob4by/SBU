@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, MapPin, Calendar, FileText, Plus, Loader2 } from 'lucide-react';
+import { X, MapPin, Calendar, FileText, Plus, Loader2 } from '../icons';
 import { BarangayItem } from '../../types/auth';
 import { getTodayLocalDate } from '../../types/barangayVisit';
 import { IconBox } from '../common/IconBox';
@@ -102,7 +102,7 @@ export const LogBarangayVisitModal: React.FC<LogBarangayVisitModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-950/40 shrink-0">
           <div className="flex items-center gap-3">
             <IconBox variant="teal">
-              <MapPin className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <MapPin className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <h3 className="font-display text-lg sm:text-[20px] font-semibold tracking-[-0.015em] text-slate-900 dark:text-white">
@@ -119,7 +119,7 @@ export const LogBarangayVisitModal: React.FC<LogBarangayVisitModalProps> = ({
             className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" strokeWidth={1.85} />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -140,7 +140,7 @@ export const LogBarangayVisitModal: React.FC<LogBarangayVisitModalProps> = ({
             <div className="sm:col-span-8 space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" strokeWidth={2} />
+                  <MapPin className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                   Barangay Visited <span className="text-rose-500">*</span>
                 </span>
                 <span className="text-[10.5px] font-normal text-slate-400">
@@ -165,7 +165,7 @@ export const LogBarangayVisitModal: React.FC<LogBarangayVisitModalProps> = ({
 
             <div className="sm:col-span-4 space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" strokeWidth={2} />
+                <Calendar className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 Visit Date <span className="text-rose-500">*</span>
               </label>
               <input
@@ -183,7 +183,7 @@ export const LogBarangayVisitModal: React.FC<LogBarangayVisitModalProps> = ({
           {/* Visit Remarks */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" strokeWidth={2} />
+              <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
               Visit Remarks <span className="text-rose-500">*</span>
             </label>
             <textarea
@@ -225,9 +225,9 @@ export const LogBarangayVisitModal: React.FC<LogBarangayVisitModalProps> = ({
               }`}
             >
               {submitting ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
+                <Plus className="w-3.5 h-3.5" />
               )}
               <span>{submitting ? 'Saving...' : 'Log Visit'}</span>
             </button>

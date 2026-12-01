@@ -16,7 +16,7 @@ import {
   Filter,
   X,
   Loader2,
-} from 'lucide-react';
+} from '../icons';
 import { IconBox } from '../common/IconBox';
 import {
   TableContainer,
@@ -376,7 +376,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <IconBox variant="teal">
-              <Wallet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Wallet className="w-[18px] h-[18px]" />
             </IconBox>
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -385,15 +385,15 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
                 </h3>
                 {isAdmin ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                    <ShieldCheck className="w-3 h-3" strokeWidth={2} /> Admin Full Access
+                    <ShieldCheck className="w-3 h-3" /> Admin Full Access
                   </span>
                 ) : canInput ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                    <Pencil className="w-3 h-3" strokeWidth={2} /> Can Input
+                    <Pencil className="w-3 h-3" /> Can Input
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                    <Lock className="w-3 h-3" strokeWidth={2} /> View Only Access
+                    <Lock className="w-3 h-3" /> View Only Access
                   </span>
                 )}
               </div>
@@ -411,9 +411,9 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
               className="min-h-[40px] sm:min-h-[36px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs active:scale-[0.98] transition-[transform,opacity,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:opacity-50 cursor-pointer"
             >
               {isExporting ? (
-                <Loader2 className="w-4 h-4 animate-spin text-teal-600" strokeWidth={2} />
+                <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
               ) : (
-                <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" strokeWidth={1.85} />
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               )}
               <span>Export Excel</span>
             </button>
@@ -427,7 +427,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
                 }}
                 className="min-h-[40px] sm:min-h-[36px] px-4 py-2 rounded-xl bg-dasureco-teal hover:bg-dasureco-teal-dark dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold flex items-center gap-2 shadow-sm active:scale-[0.98] transition-[transform,opacity,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
               >
-                <Plus className="w-4 h-4" strokeWidth={1.85} />
+                <Plus className="w-4 h-4" />
                 <span>Record Load Collection</span>
               </button>
             )}
@@ -439,7 +439,6 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
           <div className="relative flex-1 min-w-0">
             <Search
               className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              strokeWidth={2}
             />
             <input
               type="text"
@@ -455,7 +454,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
                 aria-label="Clear search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" strokeWidth={2} />
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -501,7 +500,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
         {/* Custom Date Range Pickers */}
         {dateFilterMode === 'CUSTOM' && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" strokeWidth={2} />
+            <Calendar className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-slate-500">From:</span>
             <input
               type="date"
@@ -523,7 +522,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-medium text-slate-400 mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" strokeWidth={2} /> Particulars:
+              <Filter className="w-3.5 h-3.5" /> Particulars:
             </span>
             <button
               type="button"
@@ -564,7 +563,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
                 title={`Clear barangay filter for ${selectedBarangay.barangay}`}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-500/35 hover:bg-teal-100/80 dark:hover:bg-teal-900/60 active:scale-[0.98] transition-[transform,opacity,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
               >
-                <MapPin className="w-3 h-3 shrink-0" strokeWidth={2} />
+                <MapPin className="w-3 h-3 shrink-0" />
                 <span>Barangay: {selectedBarangay.barangay}</span>
                 <span aria-hidden="true" className="ml-0.5 font-bold">
                   ×
@@ -634,13 +633,13 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
                       aria-haspopup="menu"
                       aria-expanded={actionMenu?.item.id === rec.id}
                     >
-                      <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                      <MoreVertical className="w-4 h-4" />
                     </button>
                   </div>
 
                   <div className="text-xs space-y-1">
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{rec.barangay}</span>
                       <span>·</span>
                       <span>{rec.projectBatch}</span>
@@ -811,7 +810,7 @@ export const LoadCollectionSection: React.FC<LoadCollectionSectionProps> = ({ cu
                             aria-haspopup="menu"
                             aria-expanded={isMenuActive}
                           >
-                            <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                            <MoreVertical className="w-4 h-4" />
                           </button>
                         </div>
                       </td>

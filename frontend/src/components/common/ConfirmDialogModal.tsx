@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Trash2, Info, X } from 'lucide-react';
+import { AlertTriangle, Trash2, Info, X } from '../icons';
 import { ConfirmOptions } from '../../context/NotificationContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { IconBox, IconBoxVariant } from './IconBox';
@@ -65,7 +65,7 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
       pillColor: 'text-rose-600 dark:text-rose-400',
       badgeBg: 'bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-800',
       confirmBtn: 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs',
-      icon: <Trash2 className="w-[18px] h-[18px]" strokeWidth={1.85} />,
+      icon: <Trash2 className="w-[18px] h-[18px]" />,
     },
     warning: {
       headerBg: 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-100 dark:border-amber-900/30',
@@ -74,7 +74,7 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
       pillColor: 'text-amber-700 dark:text-amber-400',
       badgeBg: 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
       confirmBtn: 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs',
-      icon: <AlertTriangle className="w-[18px] h-[18px]" strokeWidth={1.85} />,
+      icon: <AlertTriangle className="w-[18px] h-[18px]" />,
     },
     info: {
       headerBg: 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-100 dark:border-teal-900/30',
@@ -83,7 +83,7 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
       pillColor: 'text-teal-700 dark:text-teal-300',
       badgeBg: 'bg-teal-100 dark:bg-teal-900/40 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-800',
       confirmBtn: 'bg-teal-700 hover:bg-teal-800 text-white shadow-xs',
-      icon: <Info className="w-[18px] h-[18px]" strokeWidth={1.85} />,
+      icon: <Info className="w-[18px] h-[18px]" />,
     },
   }[variant];
 
@@ -119,7 +119,7 @@ export const ConfirmDialogModal: React.FC<ConfirmDialogModalProps> = ({
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" strokeWidth={1.85} />
+            <X className="w-4 h-4" />
           </button>
         </div>
 

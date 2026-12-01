@@ -13,7 +13,7 @@ import {
   Loader2,
   AlertTriangle,
   Check,
-} from 'lucide-react';
+} from '../icons';
 import { IconBox } from '../common/IconBox';
 import { RoundedSelect, RoundedSelectOption } from '../common/RoundedSelect';
 import { BarangayItem, ProjectBatch } from '../../types/auth';
@@ -282,7 +282,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-950/40 shrink-0">
           <div className="flex items-center gap-3">
             <IconBox variant="teal">
-              <Wallet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Wallet className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <h3 className="font-display text-lg sm:text-[20px] font-semibold tracking-[-0.015em] text-slate-900 dark:text-white">
@@ -301,7 +301,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
             aria-label="Close modal"
             className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" strokeWidth={1.85} />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -326,7 +326,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Hash className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                  <Hash className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Ref No.
                 </label>
                 <input
@@ -341,7 +341,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Date Paid <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -354,7 +354,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                  <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Project Batch <span className="text-rose-500">*</span>
                 </label>
                 <RoundedSelect
@@ -372,7 +372,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Barangay <span className="text-rose-500">*</span>
                 </label>
                 <SearchableLocationSelect
@@ -389,7 +389,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
               <div ref={agentBoxRef} className="space-y-1.5 relative">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-1.5">
                   <span className="inline-flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                    <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     Agent Code <span className="text-rose-500">*</span>
                   </span>
                   {!isEditing && !agentManuallyEdited && agentCode && (
@@ -464,7 +464,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
             {/* Particulars Segmented Pill Selector */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                <Tag className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 Particulars <span className="text-rose-500">*</span>
               </label>
               <div
@@ -497,7 +497,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Receipt className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                  <Receipt className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   SI Number <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -519,7 +519,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Wallet className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                  <Wallet className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Amount (₱) <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -541,7 +541,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 Load Reference{' '}
                 {isLoadParticulars ? (
                   <span className="text-rose-500">*</span>
@@ -593,7 +593,7 @@ export const LoadCollectionFormModal: React.FC<LoadCollectionFormModalProps> = (
             disabled={isSaving}
             className="min-h-[38px] px-5 rounded-xl bg-dasureco-teal hover:bg-dasureco-teal-dark dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm disabled:opacity-60 cursor-pointer"
           >
-            {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />}
+            {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{isEditing ? 'Save Changes' : 'Record Collection'}</span>
           </button>
         </div>

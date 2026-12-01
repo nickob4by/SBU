@@ -29,7 +29,7 @@ import {
   Users,
   Wallet,
   Wrench,
-} from 'lucide-react';
+} from '../components/icons';
 import { api } from '../api';
 import { BlankState } from '../components/BlankState';
 import { IconBox } from '../components/common/IconBox';
@@ -474,7 +474,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 )}
               </div>
               <IconBox variant="amber">
-                <TrendingUp className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <TrendingUp className="w-[18px] h-[18px]" />
               </IconBox>
             </div>
 
@@ -589,7 +589,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 Technical Service SLA
               </span>
               <IconBox variant="teal">
-                <Wrench className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <Wrench className="w-[18px] h-[18px]" />
               </IconBox>
             </div>
 
@@ -720,7 +720,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                 MCO Health &amp; Coverage
               </span>
               <IconBox variant="amber">
-                <Users className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <Users className="w-[18px] h-[18px]" />
               </IconBox>
             </div>
 
@@ -811,7 +811,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               {canTravelApprovals ? 'Approvals & SBU Cadence' : '14-Day Schedule & Roster'}
             </span>
             <IconBox variant="teal">
-              <ClipboardCheck className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <ClipboardCheck className="w-[18px] h-[18px]" />
             </IconBox>
           </div>
 
@@ -901,7 +901,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
         <div className="p-5 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={1.85} />
+              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
               <h3 className="font-display text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-slate-800 dark:text-slate-100">
                 Executive Attention Watchlist
               </h3>
@@ -909,7 +909,6 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
               <Radio
                 className={`w-3 h-3 ${loading ? 'text-slate-400' : 'text-emerald-500'}`}
-                strokeWidth={2}
               />
               {loading ? 'Syncing Telemetry...' : 'Live Operations Sync'}
             </span>
@@ -942,7 +941,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     {canOpenWatchlistMemos && (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-300 group-hover:underline w-fit">
                         <span>Review Unattended</span>
-                        <ArrowRight className={WATCHLIST_ARROW_CLASS} strokeWidth={2} />
+                        <ArrowRight className={WATCHLIST_ARROW_CLASS} />
                       </span>
                     )}
                   </>
@@ -986,7 +985,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     {canOpenWatchlistMovements && (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-300 group-hover:underline w-fit">
                         <span>Inspect Movements</span>
-                        <ArrowRight className={WATCHLIST_ARROW_CLASS} strokeWidth={2} />
+                        <ArrowRight className={WATCHLIST_ARROW_CLASS} />
                       </span>
                     )}
                   </>
@@ -1045,7 +1044,6 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                       <span>Barangays</span>
                       <ArrowRight
                         className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-0.5 motion-reduce:transform-none"
-                        strokeWidth={2}
                       />
                     </button>
                   )}
@@ -1059,7 +1057,6 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                       <span>MCO Tagging</span>
                       <ArrowRight
                         className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-0.5 motion-reduce:transform-none"
-                        strokeWidth={2}
                       />
                     </button>
                   )}
@@ -1090,7 +1087,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     {canOpenWatchlistTravel && (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 group-hover:underline w-fit">
                         <span>Review Queue</span>
-                        <ArrowRight className={WATCHLIST_ARROW_CLASS} strokeWidth={2} />
+                        <ArrowRight className={WATCHLIST_ARROW_CLASS} />
                       </span>
                     )}
                   </>
@@ -1152,7 +1149,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
               {sortedMonthlySeries.length < 2 ? (
                 <div className="h-60 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center p-6 gap-2.5">
                   <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xs">
-                    <TrendingUp className="w-5 h-5 text-amber-500" strokeWidth={1.85} />
+                    <TrendingUp className="w-5 h-5 text-amber-500" />
                   </div>
                   <div className="space-y-1 max-w-md">
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -1519,7 +1516,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <IconBox variant="teal">
-                <Wallet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <Wallet className="w-[18px] h-[18px]" />
               </IconBox>
               <div>
                 <h3 className="font-display text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-slate-800 dark:text-slate-100">
@@ -1682,7 +1679,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <IconBox variant="teal">
-                <Calendar className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <Calendar className="w-[18px] h-[18px]" />
               </IconBox>
               <div>
                 <h3 className="font-display text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-slate-800 dark:text-slate-100">
@@ -1764,7 +1761,7 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <IconBox variant="amber">
-                  <Landmark className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  <Landmark className="w-[18px] h-[18px]" />
                 </IconBox>
                 <div>
                   <h3 className="font-display text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-slate-800 dark:text-slate-100">
@@ -1817,7 +1814,6 @@ export const ExecutiveDashboardView: React.FC<ExecutiveDashboardViewProps> = ({
                     <div className="flex items-center gap-2.5 min-w-0">
                       <FileText
                         className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0"
-                        strokeWidth={1.85}
                       />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-300 truncate">

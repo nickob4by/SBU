@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Loader2,
   MapPin,
-} from 'lucide-react';
+} from '../icons';
 import { API_BASE } from '../../config/apiConfig';
 import { authFetch } from '../../utils/authToken';
 import { BarangayItem, PersonnelAccount } from '../../types/auth';
@@ -513,7 +513,7 @@ export const FieldTravelSection: React.FC<FieldTravelSectionProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <IconBox variant="teal">
-              <Calendar className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Calendar className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -538,14 +538,14 @@ export const FieldTravelSection: React.FC<FieldTravelSectionProps> = ({
               title="Refresh travel schedules"
               aria-label="Refresh travel schedules"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.85} />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
               onClick={() => openCreateModal(null)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" strokeWidth={2} />
+              <Plus className="w-4 h-4" />
               New Travel Schedule
             </button>
           </div>
@@ -593,7 +593,6 @@ export const FieldTravelSection: React.FC<FieldTravelSectionProps> = ({
           <div className="relative flex-1 max-w-md">
             <Search
               className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              strokeWidth={2}
             />
             <input
               type="text"

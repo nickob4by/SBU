@@ -9,7 +9,7 @@ import {
   Loader2,
   Calendar,
   FolderOpen,
-} from 'lucide-react';
+} from '../icons';
 import {
   AccountStatusSnapshotSummaryItem,
   formatLongPeriod,
@@ -156,7 +156,7 @@ export const AccountStatusWorkbooksModal: React.FC<AccountStatusWorkbooksModalPr
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <IconBox variant="teal">
-              <FileSpreadsheet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <FileSpreadsheet className="w-[18px] h-[18px]" />
             </IconBox>
             <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -191,7 +191,7 @@ export const AccountStatusWorkbooksModal: React.FC<AccountStatusWorkbooksModalPr
                   </>
                 ) : (
                   <>
-                    <Upload className="w-3.5 h-3.5" strokeWidth={2} />
+                    <Upload className="w-3.5 h-3.5" />
                     <span>Upload Excel (.xlsx)</span>
                   </>
                 )}
@@ -216,7 +216,7 @@ export const AccountStatusWorkbooksModal: React.FC<AccountStatusWorkbooksModalPr
           {sortedSnapshots.length === 0 ? (
             <div className="py-14 px-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-center space-y-3">
               <div className="w-11 h-11 rounded-2xl bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center mx-auto">
-                <FolderOpen className="w-5 h-5" strokeWidth={1.85} />
+                <FolderOpen className="w-5 h-5" />
               </div>
               <div className="space-y-1 max-w-sm mx-auto">
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -240,7 +240,7 @@ export const AccountStatusWorkbooksModal: React.FC<AccountStatusWorkbooksModalPr
                     </>
                   ) : (
                     <>
-                      <Upload className="w-3.5 h-3.5" strokeWidth={2} />
+                      <Upload className="w-3.5 h-3.5" />
                       <span>Upload First Excel (.xlsx)</span>
                     </>
                   )}

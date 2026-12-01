@@ -11,7 +11,7 @@ import {
   Trash2,
   User,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { PersonnelAccount } from '../../types/auth';
 import {
   DEFAULT_RECURRENCE_RULE,
@@ -452,7 +452,7 @@ export const EventModal: React.FC<EventModalProps> = ({
             className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0"
             style={{ backgroundColor: color || '#006784' }}
           >
-            <CalendarCheck className="w-[18px] h-[18px]" strokeWidth={2} />
+            <CalendarCheck className="w-[18px] h-[18px]" />
           </div>
           <div className="min-w-0">
             <h2
@@ -479,7 +479,7 @@ export const EventModal: React.FC<EventModalProps> = ({
           aria-label="Close modal"
           className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
-          <X className="w-4 h-4" strokeWidth={2} />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
@@ -741,7 +741,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                         }`}
                         style={{ backgroundColor: swatch.hex }}
                       >
-                        {selected && <Check className="w-3 h-3 text-white" strokeWidth={2.5} />}
+                        {selected && <Check className="w-3 h-3 text-white" />}
                       </button>
                     );
                   })}

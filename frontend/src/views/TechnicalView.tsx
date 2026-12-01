@@ -18,7 +18,7 @@ import {
   ChevronRight,
   MoreVertical,
   ClipboardList,
-} from 'lucide-react';
+} from '../components/icons';
 import { BlankState } from '../components/BlankState';
 import { IconBox } from '../components/common/IconBox';
 import { SubTab } from '../components/Sidebar';
@@ -827,7 +827,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <IconBox variant="teal">
-                  <FileCheck2 className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  <FileCheck2 className="w-[18px] h-[18px]" />
                 </IconBox>
                 <div>
                   <h3 className="font-display text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-slate-800 dark:text-slate-100">
@@ -851,7 +851,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <FileCheck2 className="w-3.5 h-3.5" strokeWidth={2} />
+                    <FileCheck2 className="w-3.5 h-3.5" />
                     Service Memos
                   </button>
                   <button
@@ -863,7 +863,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <ClipboardList className="w-3.5 h-3.5" strokeWidth={2} />
+                    <ClipboardList className="w-3.5 h-3.5" />
                     Unit Inspection Ledger
                     <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300 tabular-nums">
                       {memos.reduce((acc, m) => acc + (m.unit_findings?.length || 0), 0)}
@@ -879,11 +879,11 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                     }}
                     className="min-h-[40px] sm:min-h-[36px] flex items-center gap-1.5 px-4 py-2 rounded-xl bg-dasureco-teal hover:bg-dasureco-teal-dark dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold active:scale-[0.98] transition-[transform,opacity,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" strokeWidth={1.85} /> Create Service Memo
+                    <Plus className="w-4 h-4" /> Create Service Memo
                   </button>
                 ) : (
                   <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-semibold border border-slate-200 dark:border-slate-700/60 shadow-2xs">
-                    <Eye className="w-3.5 h-3.5 text-slate-400" strokeWidth={2} />
+                    <Eye className="w-3.5 h-3.5 text-slate-400" />
                     <span>View-Only Directory</span>
                   </div>
                 )}
@@ -904,7 +904,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
             {selectedBarangay && (
               <div className="p-3 rounded-xl bg-teal-500/10 border border-teal-500/25 flex items-center justify-between text-xs">
                 <span className="font-semibold text-teal-900 dark:text-teal-200 flex items-center gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400" strokeWidth={2} />
+                  <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400" />
                   Showing service memos covering <strong>{selectedBarangay}</strong> ({filteredMemos.length} record{filteredMemos.length === 1 ? '' : 's'})
                 </span>
                 <button
@@ -941,7 +941,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                         : 'text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-300'
                     }`}
                   >
-                    <Building2 className="w-3.5 h-3.5" strokeWidth={2} />
+                    <Building2 className="w-3.5 h-3.5" />
                     DASURECO Staff
                   </button>
 
@@ -953,7 +953,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                         : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
                     }`}
                   >
-                    <Briefcase className="w-3.5 h-3.5" strokeWidth={2} />
+                    <Briefcase className="w-3.5 h-3.5" />
                     MENBA
                   </button>
                 </div>
@@ -961,7 +961,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                 {/* 2. Date Filter Segmented Control */}
                 <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs font-medium">
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5" strokeWidth={2} /> Date:
+                    <Calendar className="w-3.5 h-3.5" /> Date:
                   </span>
 
                   <button
@@ -1025,7 +1025,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
               {dateFilterMode === 'custom' && (
                 <div className="flex flex-wrap items-center gap-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs">
                   <span className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} /> Filter by Date Created:
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" /> Filter by Date Created:
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs text-slate-400 font-medium">From:</span>
@@ -1053,7 +1053,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                       }}
                       className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                     >
-                      <X className="w-3.5 h-3.5" strokeWidth={2} /> Clear Dates
+                      <X className="w-3.5 h-3.5" /> Clear Dates
                     </button>
                   )}
                 </div>
@@ -1065,7 +1065,6 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                 <div className="relative w-full sm:w-72">
                   <Search
                     className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    strokeWidth={2}
                   />
                   <input
                     type="text"
@@ -1099,7 +1098,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
             <div className="md:hidden space-y-3">
               {filteredMemos.length === 0 ? (
                 <div className="py-10 px-4 text-center rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400 space-y-2">
-                  <FileCheck2 className="w-5 h-5 mx-auto text-slate-400" strokeWidth={1.85} />
+                  <FileCheck2 className="w-5 h-5 mx-auto text-slate-400" />
                   <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
                     {memos.length === 0 ? 'No service memos recorded' : 'No matching service memos'}
                   </p>
@@ -1130,11 +1129,11 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                             </span>
                             {memo.memo_type === 'menba' ? (
                               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                                <Briefcase className="w-3 h-3" strokeWidth={2} /> MENBA
+                                <Briefcase className="w-3 h-3" /> MENBA
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
-                                <Building2 className="w-3 h-3" strokeWidth={2} /> DASURECO
+                                <Building2 className="w-3 h-3" /> DASURECO
                               </span>
                             )}
                             <span
@@ -1168,7 +1167,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                           aria-expanded={actionMenu?.item.id === memo.id}
                           className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 transition-[transform,opacity,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
                         >
-                          <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                          <MoreVertical className="w-4 h-4" />
                         </button>
                       </div>
 
@@ -1210,7 +1209,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                           </div>
                           {photoCount > 0 && (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium tabular-nums">
-                              <Camera className="w-3.5 h-3.5" strokeWidth={2} /> {photoCount}
+                              <Camera className="w-3.5 h-3.5" /> {photoCount}
                             </span>
                           )}
                           {FINDING_CATEGORIES.map((cat) => {
@@ -1243,9 +1242,9 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                           }`}
                         >
                           {daysInfo.isTurnaround ? (
-                            <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
+                            <CheckCircle2 className="w-3.5 h-3.5" />
                           ) : (
-                            <Clock className="w-3.5 h-3.5" strokeWidth={2} />
+                            <Clock className="w-3.5 h-3.5" />
                           )}
                           {daysInfo.label}
                         </span>
@@ -1262,9 +1261,9 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                             className="min-h-[40px] w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200"
                           >
                             {isExpanded ? (
-                              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2} />
+                              <ChevronDown className="w-3.5 h-3.5" />
                             ) : (
-                              <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
+                              <ChevronRight className="w-3.5 h-3.5" />
                             )}
                             {isExpanded ? 'Hide Unit Findings' : `Show ${units.length} Unit Finding${units.length === 1 ? '' : 's'}`}
                           </button>
@@ -1291,7 +1290,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                                       {formatInspectedItem(u.item_inspected, u.item_other_specify)} • <span className="font-mono">{u.serial_number}</span>
                                     </div>
                                     <div className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                                      <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" strokeWidth={2} />
+                                      <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                                       <span>{u.location}</span>
                                     </div>
                                     <p className="text-slate-500 dark:text-slate-400 italic">{u.remarks}</p>
@@ -1354,7 +1353,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                       <td colSpan={12} className="py-12 text-center text-slate-400">
                         <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
                           <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400">
-                            <FileCheck2 className="w-5 h-5" strokeWidth={1.85} />
+                            <FileCheck2 className="w-5 h-5" />
                           </div>
                           <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
                             {memos.length === 0 ? 'No service memos recorded' : 'No matching service memos'}
@@ -1406,9 +1405,9 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                                     className="w-6 h-6 inline-flex items-center justify-center rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-pointer"
                                   >
                                     {isExpanded ? (
-                                      <ChevronDown className="w-3.5 h-3.5" strokeWidth={2} />
+                                      <ChevronDown className="w-3.5 h-3.5" />
                                     ) : (
-                                      <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
+                                      <ChevronRight className="w-3.5 h-3.5" />
                                     )}
                                   </button>
                                 ) : (
@@ -1429,11 +1428,11 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                             <td className={`py-3 px-2.5 text-center whitespace-nowrap ${midCellClass}`}>
                               {memo.memo_type === 'menba' ? (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                                  <Briefcase className="w-3 h-3" strokeWidth={2} /> MENBA
+                                  <Briefcase className="w-3 h-3" /> MENBA
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
-                                  <Building2 className="w-3 h-3" strokeWidth={2} /> DASURECO
+                                  <Building2 className="w-3 h-3" /> DASURECO
                                 </span>
                               )}
                             </td>
@@ -1468,7 +1467,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                                       }}
                                       className="cursor-pointer hover:underline inline-flex items-center gap-1 text-[10px] font-medium text-slate-700 dark:text-slate-300"
                                     >
-                                      <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" strokeWidth={2} />
+                                      <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                                       {bgy}
                                     </span>
                                   ))}
@@ -1537,7 +1536,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                                   </span>
                                   {photoCount > 0 && (
                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-600 dark:text-slate-300 tabular-nums">
-                                      <Camera className="w-3 h-3" strokeWidth={2} /> {photoCount}
+                                      <Camera className="w-3 h-3" /> {photoCount}
                                     </span>
                                   )}
                                 </div>
@@ -1601,9 +1600,9 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                                 }`}
                               >
                                 {daysInfo.isTurnaround ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
                                 ) : (
-                                  <Clock className="w-3.5 h-3.5" strokeWidth={2} />
+                                  <Clock className="w-3.5 h-3.5" />
                                 )}
                                 {daysInfo.label}
                               </span>
@@ -1661,7 +1660,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                                       : 'opacity-0 pointer-events-none text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto'
                                   }`}
                                 >
-                                  <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                                  <MoreVertical className="w-4 h-4" />
                                 </button>
                               </div>
                             </td>
@@ -1718,7 +1717,7 @@ export const TechnicalView: React.FC<TechnicalViewProps> = ({
                                                 onClick={() => setSelectedMemoForDetails(memo)}
                                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-500/15 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer"
                                               >
-                                                <Camera className="w-3.5 h-3.5" strokeWidth={2} /> {u.proof_photos?.length || 0}
+                                                <Camera className="w-3.5 h-3.5" /> {u.proof_photos?.length || 0}
                                               </button>
                                             </td>
                                             <td className={`py-2.5 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate ${subCellClass}`} title={u.remarks}>

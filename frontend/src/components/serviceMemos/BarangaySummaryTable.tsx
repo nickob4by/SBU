@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MapPin, Filter, ChevronDown } from 'lucide-react';
+import { MapPin, Filter, ChevronDown } from '../icons';
 import { BarangaySummary } from '../../types/serviceMemo';
 import { IconBox } from '../common/IconBox';
 import {
@@ -57,7 +57,7 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
       >
         <div className="flex items-start gap-3 min-w-0">
           <IconBox variant="teal">
-            <MapPin className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <MapPin className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="space-y-0.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {selectedBarangay && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
-              <Filter className="w-3 h-3" strokeWidth={2} />
+              <Filter className="w-3 h-3" />
               {selectedBarangay}
             </span>
           )}
@@ -104,7 +104,6 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
               className={`w-3.5 h-3.5 transition-transform duration-[250ms] ease-emphasized ${
                 isCollapsed ? 'rotate-0' : 'rotate-180'
               }`}
-              strokeWidth={2}
             />
             <span>{isCollapsed ? 'Expand Summary' : 'Collapse Summary'}</span>
           </button>
@@ -158,7 +157,7 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
 
             {summaries.length === 0 ? (
               <div className="py-8 text-center text-slate-400">
-                <MapPin className="w-5 h-5 mx-auto mb-1.5 opacity-60" strokeWidth={1.85} />
+                <MapPin className="w-5 h-5 mx-auto mb-1.5 opacity-60" />
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   No barangay inspection data yet
                 </p>
@@ -181,7 +180,7 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900 dark:text-white">
-                            <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400 shrink-0" strokeWidth={2} />
+                            <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400 shrink-0" />
                             <span>{s.barangay}</span>
                           </div>
                           <p className="text-[11px] text-slate-400 pl-5">
@@ -256,7 +255,7 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
                   <tr>
                     <td colSpan={8} className="py-8 text-center text-slate-400">
                       <div className="flex flex-col items-center justify-center gap-1.5 py-3">
-                        <MapPin className="w-5 h-5 text-slate-300 dark:text-slate-600" strokeWidth={1.85} />
+                        <MapPin className="w-5 h-5 text-slate-300 dark:text-slate-600" />
                         <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                           No barangay inspection data yet
                         </span>
@@ -287,7 +286,6 @@ export const BarangaySummaryTable: React.FC<BarangaySummaryTableProps> = ({
                                     ? 'text-dasureco-teal dark:text-teal-400'
                                     : 'text-slate-400 group-hover:text-dasureco-teal dark:group-hover:text-teal-400 transition-colors'
                                 }`}
-                                strokeWidth={2}
                               />
                               <span>{s.barangay}</span>
                             </div>

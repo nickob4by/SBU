@@ -12,7 +12,7 @@ import {
   AlertTriangle,
   Moon,
   Route,
-} from 'lucide-react';
+} from '../icons';
 import { API_BASE } from '../../config/apiConfig';
 import { authFetch } from '../../utils/authToken';
 import { useNotification } from '../../context/NotificationContext';
@@ -444,7 +444,7 @@ export const AdminAllowanceRatesPanel: React.FC<AdminAllowanceRatesPanelProps> =
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-3">
             <IconBox variant="teal">
-              <SlidersHorizontal className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <SlidersHorizontal className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <div className="flex flex-wrap items-center gap-2">

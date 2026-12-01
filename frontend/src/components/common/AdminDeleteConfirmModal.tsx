@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, AlertTriangle, Eye, EyeOff, Loader2, Lock, Trash2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Eye, EyeOff, Loader2, Lock, Trash2, X } from '../icons';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { IconBox } from './IconBox';
 
@@ -81,7 +81,7 @@ const AdminDeleteFormBody: React.FC<{
       <div className="p-5 border-b border-rose-100 dark:border-rose-900/30 flex items-center justify-between bg-rose-50/70 dark:bg-rose-950/30">
         <div className="flex items-center gap-3 min-w-0">
           <IconBox variant="rose">
-            <AlertTriangle className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <AlertTriangle className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="min-w-0">
             <span className="text-xs font-medium text-rose-600 dark:text-rose-400 block">
@@ -102,7 +102,7 @@ const AdminDeleteFormBody: React.FC<{
           aria-label="Close delete confirmation"
           className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
         >
-          <X className="w-4 h-4" strokeWidth={1.85} />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
@@ -131,7 +131,7 @@ const AdminDeleteFormBody: React.FC<{
             className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2"
           >
             <span className="flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-slate-400" strokeWidth={2} />
+              <Lock className="w-3.5 h-3.5 text-slate-400" />
               {passwordLabel}
             </span>
             <span className="text-[10px] text-slate-400">Required to delete</span>

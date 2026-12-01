@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, Moon, Menu, LogOut, Settings } from 'lucide-react';
+import { Sun, Moon, Menu, LogOut, Settings } from './icons';
 import { useTheme } from '../context/ThemeContext';
 import { MainTab, SubTab } from './Sidebar';
 import { PersonnelAccount } from '../types/auth';
@@ -88,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="lg:hidden min-w-11 min-h-11 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60 transition-colors shrink-0 cursor-pointer"
             title="Open Menu"
           >
-            <Menu className="w-5 h-5" strokeWidth={1.85} />
+            <Menu className="w-5 h-5" />
           </button>
         )}
 
@@ -108,9 +108,9 @@ export const Header: React.FC<HeaderProps> = ({
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
         >
           {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-amber-400" strokeWidth={1.85} />
+            <Sun className="w-4 h-4 text-amber-400" />
           ) : (
-            <Moon className="w-4 h-4 text-teal-600" strokeWidth={1.85} />
+            <Moon className="w-4 h-4 text-teal-600" />
           )}
         </button>
 
@@ -140,7 +140,6 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
               <Settings
                 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors hidden sm:block ml-0.5"
-                strokeWidth={1.85}
                 aria-hidden="true"
               />
             </button>
@@ -154,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="min-w-11 min-h-11 lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                 title="Log Out of SBU Operations"
               >
-                <LogOut className="w-4 h-4" strokeWidth={1.85} />
+                <LogOut className="w-4 h-4" />
               </button>
             )}
           </div>

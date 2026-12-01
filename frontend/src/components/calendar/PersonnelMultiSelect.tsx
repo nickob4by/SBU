@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Search, X } from '../icons';
 
 export interface PersonnelPickerOption {
   id: string;
@@ -361,7 +361,7 @@ export const PersonnelMultiSelect: React.FC<PersonnelMultiSelectProps> = ({
                             : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950'
                         }`}
                       >
-                        {isSelected && <Check className="w-3 h-3" strokeWidth={2.75} />}
+                        {isSelected && <Check className="w-3 h-3" />}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-xs truncate">{opt.name}</p>

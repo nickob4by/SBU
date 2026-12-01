@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Users, ChevronDown, Search, Check } from 'lucide-react';
+import { Users, ChevronDown, Search, Check } from '../icons';
 
 export type CoordinatorFilterMode = 'all' | 'mine' | 'custom';
 
@@ -111,11 +111,10 @@ export const CoordinatorMultiSelect: React.FC<CoordinatorMultiSelectProps> = ({
             : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
         }`}
       >
-        <Users className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+        <Users className="w-3.5 h-3.5 shrink-0" />
         <span className="truncate max-w-[170px]">{buttonLabel}</span>
         <ChevronDown
           className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
-          strokeWidth={2}
         />
       </button>
 
@@ -126,7 +125,6 @@ export const CoordinatorMultiSelect: React.FC<CoordinatorMultiSelectProps> = ({
             <div className="relative">
               <Search
                 className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-                strokeWidth={2}
               />
               <input
                 type="text"
@@ -208,7 +206,7 @@ export const CoordinatorMultiSelect: React.FC<CoordinatorMultiSelectProps> = ({
                           : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
                       }`}
                     >
-                      {isChecked && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                      {isChecked && <Check className="w-3 h-3" />}
                     </span>
                   </button>
                 );

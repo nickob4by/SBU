@@ -13,7 +13,7 @@ import {
   Minus,
   Briefcase,
   HardHat,
-} from 'lucide-react';
+} from '../icons';
 import { IconBox } from '../common/IconBox';
 import {
   ServiceMemo,
@@ -280,7 +280,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
               <IconBox variant="teal">
-                <FileCheck2 className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <FileCheck2 className="w-[18px] h-[18px]" />
               </IconBox>
               <div>
                 <span className="text-xs font-medium text-teal-600 dark:text-teal-400">
@@ -295,7 +295,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
               onClick={onClose}
               className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
-              <X className="w-4 h-4" strokeWidth={1.85} />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -331,7 +331,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                     }`}
                   >
                     {isCompleted && (
-                      <Check className="w-3 h-3 shrink-0 text-[#006784] dark:text-teal-400" strokeWidth={2} />
+                      <Check className="w-3 h-3 shrink-0 text-[#006784] dark:text-teal-400" />
                     )}
                     <span className="truncate">{label}</span>
                   </span>
@@ -378,11 +378,11 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   >
                     <div className="flex items-center justify-between mb-2">
                       <IconBox variant="teal">
-                        <HardHat className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                        <HardHat className="w-[18px] h-[18px]" />
                       </IconBox>
                       {memoType === 'dasureco' && (
                         <div className="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center">
-                          <Check className="w-3 h-3" strokeWidth={2} />
+                          <Check className="w-3 h-3" />
                         </div>
                       )}
                     </div>
@@ -404,7 +404,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   >
                     <div className="flex items-center justify-between mb-2">
                       <IconBox variant="amber">
-                        <Briefcase className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                        <Briefcase className="w-[18px] h-[18px]" />
                       </IconBox>
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                         Paid Contractor
@@ -422,7 +422,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                 {memoType === 'menba' && (
                   <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-3 mt-2">
                     <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                      <Receipt className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" strokeWidth={2} />
+                      <Receipt className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       Agreed Contractor Memo Fee:
                     </span>
                     <div className="flex items-center gap-1 w-36">
@@ -459,7 +459,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   />
                   {isDuplicateRef ? (
                     <p className="text-[11px] font-semibold text-rose-500 flex items-center gap-1 mt-1">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                       Reference number "{referenceNo}" is already in use. Please use a unique number.
                     </p>
                   ) : (
@@ -513,7 +513,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                           aria-label={`Remove ${person}`}
                           className="rounded-full p-0.5 hover:bg-teal-100 dark:hover:bg-teal-900/70 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                         >
-                          <X className="w-3 h-3" strokeWidth={2} />
+                          <X className="w-3 h-3" />
                         </button>
                       </span>
                     ))}
@@ -522,7 +522,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
 
                 {/* Search Bar for Personnel Directory */}
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={personnelSearch}
@@ -575,7 +575,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                                 : 'border-slate-300 dark:border-slate-600'
                             }`}
                           >
-                            {isSelected && <Check className="w-3 h-3" strokeWidth={2} />}
+                            {isSelected && <Check className="w-3 h-3" />}
                           </div>
                         </div>
                       </div>
@@ -665,7 +665,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                         key={bgy}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/50 text-dasureco-teal dark:text-teal-300 border border-teal-200 dark:border-teal-800"
                       >
-                        <MapPin className="w-3 h-3" strokeWidth={2} />
+                        <MapPin className="w-3 h-3" />
                         {bgy}
                         <button
                           type="button"
@@ -673,7 +673,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                           aria-label={`Remove ${bgy}`}
                           className="rounded-full p-0.5 hover:bg-teal-100 dark:hover:bg-teal-900/70 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
                         >
-                          <X className="w-3 h-3" strokeWidth={2} />
+                          <X className="w-3 h-3" />
                         </button>
                       </span>
                     ))}
@@ -682,7 +682,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
 
                 {/* Barangay Search Bar */}
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={barangaySearch}
@@ -719,7 +719,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                               : 'border-slate-300 dark:border-slate-600'
                           }`}
                         >
-                          {isSelected && <Check className="w-3 h-3" strokeWidth={2} />}
+                          {isSelected && <Check className="w-3 h-3" />}
                         </div>
                       </div>
                     );
@@ -765,7 +765,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                       aria-label="Decrease units for inspection"
                       className="px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 disabled:text-slate-300 dark:disabled:text-slate-600 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
-                      <Minus className="w-3.5 h-3.5" strokeWidth={2} />
+                      <Minus className="w-3.5 h-3.5" />
                     </button>
                     <input
                       type="number"
@@ -780,7 +780,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                       aria-label="Increase units for inspection"
                       className="px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                      <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -805,7 +805,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                             : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
-                        {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2} />}
+                        {isSelected && <Check className="w-3.5 h-3.5" />}
                         {opt}
                       </button>
                     );
@@ -859,7 +859,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
               onClick={() => goToStep((currentStep - 1) as 1 | 2 | 3)}
               className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-[transform,opacity,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
             >
-              <ChevronLeft className="w-4 h-4" strokeWidth={1.85} /> Back
+              <ChevronLeft className="w-4 h-4" /> Back
             </button>
           ) : (
             <div />
@@ -876,7 +876,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
               }`}
             >
-              Next Step <ChevronRight className="w-4 h-4" strokeWidth={1.85} />
+              Next Step <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
             <button
@@ -889,7 +889,7 @@ export const CreateServiceMemoModal: React.FC<CreateServiceMemoModalProps> = ({
                   : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
               }`}
             >
-              <Check className="w-4 h-4" strokeWidth={1.85} /> {memoToEdit ? 'Save Changes' : 'Create Service Memo'}
+              <Check className="w-4 h-4" /> {memoToEdit ? 'Save Changes' : 'Create Service Memo'}
             </button>
           )}
         </div>

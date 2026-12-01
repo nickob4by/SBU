@@ -19,7 +19,7 @@ import {
   FileSpreadsheet,
   ChevronDown,
   RotateCcw,
-} from 'lucide-react';
+} from '../icons';
 import { API_BASE } from '../../config/apiConfig';
 import { authFetch } from '../../utils/authToken';
 import { BarangayItem } from '../../types/auth';
@@ -641,7 +641,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0">
             <IconBox variant="teal">
-              <Compass className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Compass className="w-[18px] h-[18px]" />
             </IconBox>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -650,17 +650,17 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                 </h3>
                 {isAdmin ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[10px] font-semibold border border-amber-200 dark:border-amber-800/60">
-                    <ShieldCheck className="w-3 h-3" strokeWidth={2} />
+                    <ShieldCheck className="w-3 h-3" />
                     Admin Full Access
                   </span>
                 ) : canEncode ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 text-[10px] font-semibold border border-teal-200 dark:border-teal-800/60">
-                    <Plus className="w-3 h-3" strokeWidth={2} />
+                    <Plus className="w-3 h-3" />
                     Encoder Access
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-semibold border border-slate-200 dark:border-slate-700/60">
-                    <Eye className="w-3 h-3 text-slate-400" strokeWidth={2} />
+                    <Eye className="w-3 h-3 text-slate-400" />
                     View-Only Access
                   </span>
                 )}
@@ -678,7 +678,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
             className="self-start sm:self-auto min-h-[32px] px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 shrink-0"
             title="Refresh barangay list and visit logs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </button>
         </div>
@@ -691,7 +691,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
               {/* Quarterly Segmented Pills */}
               <div className="flex flex-wrap items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold">
                 <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
-                  <Calendar className="w-3 h-3" strokeWidth={2} /> Quarter:
+                  <Calendar className="w-3 h-3" /> Quarter:
                 </span>
                 {QUARTER_OPTIONS.map((q) => {
                   const isActive = datePreset === null && quarterFilter === q.value;
@@ -760,7 +760,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                         : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <CalendarRange className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} />
+                    <CalendarRange className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {datePreset === 'CUSTOM' && activeDateBounds
                         ? activeDateBounds.label
@@ -777,7 +777,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                          <CalendarRange className="w-3.5 h-3.5 text-[#006784] dark:text-teal-400" strokeWidth={2} />
+                          <CalendarRange className="w-3.5 h-3.5 text-[#006784] dark:text-teal-400" />
                           Custom Date Range
                         </span>
                         <button
@@ -786,7 +786,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                           className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                           aria-label="Close custom date range"
                         >
-                          <X className="w-3.5 h-3.5" strokeWidth={2} />
+                          <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
@@ -872,7 +872,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             {/* Municipality Select (w-56 on sm+) */}
             <div className="relative w-full sm:w-56 shrink-0">
-              <Filter className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" strokeWidth={2} />
+              <Filter className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <select
                 value={municipalityFilter}
                 onChange={(e) => setMunicipalityFilter(e.target.value)}
@@ -890,7 +890,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
 
             {/* Search */}
             <div className="flex-1 min-w-0 relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" strokeWidth={2} />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
@@ -905,7 +905,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                   aria-label="Clear search"
                 >
-                  <X className="w-3.5 h-3.5" strokeWidth={2} />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
@@ -916,7 +916,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                 onClick={resetFilters}
                 className="self-end sm:self-auto min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
               >
-                <RotateCcw className="w-3 h-3" strokeWidth={2} />
+                <RotateCcw className="w-3 h-3" />
                 <span>Reset Filters</span>
               </button>
             )}
@@ -954,7 +954,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
             {selectedBarangay && (
               <div className="flex items-center gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-500/10 text-teal-800 dark:text-teal-200 border border-teal-500/25 font-semibold">
-                  <MapPin className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" strokeWidth={2} />
+                  <MapPin className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                   {selectedBarangay}
                 </span>
                 <button
@@ -978,9 +978,9 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                   title="Export filtered multi-sheet report (.xlsx)"
                 >
                   {isExporting ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#006784] dark:text-teal-400" strokeWidth={2} />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#006784] dark:text-teal-400" />
                   ) : (
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" strokeWidth={1.85} />
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   )}
                   <span>{isExporting ? 'Exporting...' : 'Export Excel'}</span>
                 </button>
@@ -997,7 +997,6 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                     className={`w-3.5 h-3.5 transition-transform duration-150 ${
                       isExportMenuOpen ? 'rotate-180' : ''
                     }`}
-                    strokeWidth={2}
                   />
                 </button>
               </div>
@@ -1014,7 +1013,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                     onClick={() => handleExportExcel('FULL')}
                     className="w-full px-3.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-start gap-2.5 cursor-pointer transition-colors"
                   >
-                    <FileSpreadsheet className="w-4 h-4 text-[#006784] dark:text-teal-400 mt-0.5 shrink-0" strokeWidth={1.85} />
+                    <FileSpreadsheet className="w-4 h-4 text-[#006784] dark:text-teal-400 mt-0.5 shrink-0" />
                     <div>
                       <div className="font-semibold text-slate-800 dark:text-slate-100">
                         Export Full Report (.xlsx)
@@ -1033,7 +1032,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                     onClick={() => handleExportExcel('COVERAGE_ONLY')}
                     className="w-full px-3.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-start gap-2.5 cursor-pointer transition-colors"
                   >
-                    <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" strokeWidth={1.85} />
+                    <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
                     <div>
                       <div className="font-semibold text-slate-800 dark:text-slate-100">
                         Coverage Summary Only
@@ -1050,7 +1049,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                     onClick={() => handleExportExcel('LOG_ONLY')}
                     className="w-full px-3.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-start gap-2.5 cursor-pointer transition-colors"
                   >
-                    <Calendar className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" strokeWidth={1.85} />
+                    <Calendar className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
                     <div>
                       <div className="font-semibold text-slate-800 dark:text-slate-100">
                         Visit Log Only
@@ -1071,7 +1070,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                 onClick={() => handleOpenLogModal('', false)}
                 className="min-h-[38px] px-3.5 py-2 rounded-xl bg-[#006784] hover:bg-[#00556e] text-white text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.98] transition-[transform,opacity,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xs cursor-pointer"
               >
-                <Plus className="w-4 h-4" strokeWidth={2.1} />
+                <Plus className="w-4 h-4" />
                 <span>Log Visit</span>
               </button>
             )}
@@ -1082,12 +1081,12 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
         <div className="md:hidden space-y-2.5">
           {loading ? (
             <div className="py-10 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
+              <Loader2 className="w-4 h-4 animate-spin" />
               Loading barangay visits...
             </div>
           ) : filteredVisits.length === 0 ? (
             <div className="py-10 text-center text-slate-400 space-y-1">
-              <Compass className="w-6 h-6 mx-auto opacity-50" strokeWidth={1.75} />
+              <Compass className="w-6 h-6 mx-auto opacity-50" />
               <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 No barangay visits logged for {periodLabel}
               </p>
@@ -1132,7 +1131,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                       className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
                       aria-label={`Actions for ${v.id}`}
                     >
-                      <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                      <MoreVertical className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -1195,7 +1194,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                 <tr>
                   <td colSpan={isAdmin ? 6 : 5} className="py-12 text-center text-slate-400">
                     <span className="inline-flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                       Loading barangay visits...
                     </span>
                   </td>
@@ -1204,7 +1203,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                 <tr>
                   <td colSpan={isAdmin ? 6 : 5} className="py-12 text-center text-slate-400 dark:text-slate-500">
                     <div className="flex flex-col items-center justify-center gap-1.5">
-                      <Compass className="w-5 h-5 opacity-50" strokeWidth={1.75} />
+                      <Compass className="w-5 h-5 opacity-50" />
                       <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                         No barangay visits logged for {periodLabel}
                       </span>
@@ -1275,7 +1274,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                               aria-haspopup="menu"
                               aria-expanded={isMenuActive}
                             >
-                              <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                              <MoreVertical className="w-4 h-4" />
                             </button>
                           </div>
                         </td>
@@ -1350,7 +1349,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
             <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-rose-50/50 dark:bg-rose-950/20">
               <div className="flex items-center gap-2.5">
                 <IconBox variant="rose">
-                  <AlertTriangle className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  <AlertTriangle className="w-[18px] h-[18px]" />
                 </IconBox>
                 <div>
                   <span className="text-xs font-medium text-rose-600 dark:text-rose-400 block">
@@ -1366,7 +1365,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                 onClick={() => setDeletingVisit(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <X className="w-4 h-4" strokeWidth={1.85} />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -1421,7 +1420,7 @@ export const BarangayVisitsSection: React.FC<BarangayVisitsSectionProps> = ({
                   disabled={isDeleting}
                   className="min-h-[38px] px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />}
+                  {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Confirm Delete
                 </button>
               </div>

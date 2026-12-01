@@ -12,7 +12,7 @@ import {
   Minimize2,
   Moon,
   Plus,
-} from 'lucide-react';
+} from '../icons';
 import {
   FieldTravelSchedule,
   FieldVisitItineraryItem,
@@ -318,7 +318,7 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <IconBox variant="teal">
-            <Calendar className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <Calendar className="w-[18px] h-[18px]" />
           </IconBox>
           <div>
             <h3
@@ -344,7 +344,7 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
               title="Previous week"
               aria-label="Previous week"
             >
-              <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2} />
+              <ChevronLeft className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Prev</span>
             </button>
             <button
@@ -362,7 +362,7 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
               aria-label="Next week"
             >
               <span className="hidden sm:inline">Next</span>
-              <ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
@@ -445,7 +445,7 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
           {/* Gantt Cancelled Toggle (shown when top Status filter is ALL) */}
           {statusFilter === 'ALL' && (
             <div className="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-0.5 text-xs">
-              <Filter className="w-3 h-3 text-slate-400 ml-1.5 mr-0.5" strokeWidth={2} />
+              <Filter className="w-3 h-3 text-slate-400 ml-1.5 mr-0.5" />
               {(['active', 'all', 'cancelled'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -537,7 +537,7 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
             </span>
           ))}
           <span className="ml-auto inline-flex items-center gap-1 text-slate-400">
-            <Moon className="w-3 h-3" strokeWidth={2} />
+            <Moon className="w-3 h-3" />
             <span>Overnight stay</span>
           </span>
         </div>
@@ -546,7 +546,7 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
       {/* Gantt Swimlane Grid */}
       {swimlanes.length === 0 ? (
         <div className="p-8 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center space-y-2">
-          <Calendar className="w-6 h-6 text-slate-300 dark:text-slate-600 mx-auto" strokeWidth={1.75} />
+          <Calendar className="w-6 h-6 text-slate-300 dark:text-slate-600 mx-auto" />
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {ganttStatusMode === 'cancelled' || statusFilter === 'Cancelled'
               ? 'No cancelled travel schedules match the current filter.'
@@ -614,9 +614,9 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
                           className="w-full flex items-center gap-2 text-left rounded-lg px-1.5 py-1 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
                         >
                           {isCollapsed ? (
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2.2} />
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                           ) : (
-                            <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2.2} />
+                            <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                           )}
                           <span
                             className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -671,7 +671,6 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
                               {rollup.hasOvernight && (
                                 <Moon
                                   className="w-3 h-3 text-amber-200 fill-amber-200 shrink-0"
-                                  strokeWidth={2}
                                 />
                               )}
                             </button>
@@ -748,7 +747,6 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
                                     >
                                       <Plus
                                         className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                                        strokeWidth={2}
                                       />
                                     </button>
                                   </td>
@@ -811,7 +809,6 @@ export const FieldVisitGanttChart: React.FC<FieldVisitGanttChartProps> = ({
                                           {entry.item.is_overnight && (
                                             <Moon
                                               className="w-3 h-3 shrink-0 text-amber-200 fill-amber-200"
-                                              strokeWidth={2}
                                               aria-hidden="true"
                                             />
                                           )}

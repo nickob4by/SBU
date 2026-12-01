@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { Printer, X, CheckCircle2 } from 'lucide-react';
+import { Printer, X, CheckCircle2 } from '../icons';
 import {
   TravelAllowanceRequest,
   formatPeso,

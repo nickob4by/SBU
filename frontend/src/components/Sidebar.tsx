@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { SbuIcon } from './icons';
 import {
   LayoutDashboard,
   Wrench,
@@ -10,7 +10,7 @@ import {
   ChevronRight,
   X,
   ShieldCheck,
-} from 'lucide-react';
+} from './icons';
 import { PersonnelAccount } from '../types/auth';
 import { INSTITUTIONAL_SUB_ITEMS } from '../types/institutionalPdf';
 import { API_BASE } from '../config/apiConfig';
@@ -63,7 +63,7 @@ interface SidebarModuleConfig {
   key: string;
   mainTab: MainTab;
   label: string;
-  icon: LucideIcon;
+  icon: SbuIcon;
   fallbackSubTab: SubTab;
   sectionLabelBefore?: string;
   badgeCount?: number;
@@ -560,7 +560,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Close navigation"
               aria-label="Close navigation"
             >
-              <X size={18} strokeWidth={1.85} />
+              <X size={18} />
             </button>
           )}
         </div>
@@ -583,7 +583,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onMouseEnter={() => setHoveredModule(null)}
             >
               <div className={getModuleIconTileClass(currentTab === 'home')}>
-                <LayoutDashboard size={17} strokeWidth={1.85} />
+                <LayoutDashboard size={17} />
               </div>
 
               <div className={`${labelTransitionClass} flex-1 text-left`}>
@@ -659,7 +659,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           {showExpandedAggregateBadge &&
                             renderCountBadge(mod.badgeCount, isActiveModule)}
                           <ChevronRight
-                            strokeWidth={2}
                             className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${
                               open
                                 ? 'rotate-90 text-teal-600 dark:text-teal-400'

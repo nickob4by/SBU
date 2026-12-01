@@ -6,7 +6,7 @@ import {
   Loader2,
   UploadCloud,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { api } from '../../api';
 import {
   formatPdfFileSize,
@@ -144,7 +144,7 @@ const PdfUploadFormBody: React.FC<PdfUploadFormBodyProps> = ({
       <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-950/40">
         <div className="flex items-center gap-3 min-w-0">
           <IconBox variant="teal">
-            <UploadCloud className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <UploadCloud className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="min-w-0">
             <span className="text-[11px] font-medium text-[#006784] dark:text-teal-400 block">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, KeyRound, Copy, Check, RefreshCw, Loader2, AlertCircle } from 'lucide-react';
+import { X, KeyRound, Copy, Check, RefreshCw, Loader2, AlertCircle } from '../icons';
 import { PersonnelAccount } from '../../types/auth';
 import { API_BASE } from '../../config/apiConfig';
 import { authFetch } from '../../utils/authToken';
@@ -89,7 +89,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-3">
               <IconBox variant="amber">
-                <KeyRound className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <KeyRound className="w-[18px] h-[18px]" />
               </IconBox>
               <div>
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">Reset Personnel Password</h3>
@@ -102,7 +102,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
               aria-label="Close modal"
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" strokeWidth={1.85} />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -115,7 +115,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" strokeWidth={1.85} />
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
                 <span>{error}</span>
               </div>
             )}
@@ -130,7 +130,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
                   onClick={generateRandomPassword}
                   className="text-xs text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-300 font-medium flex items-center gap-1 cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
+                  <RefreshCw className="w-3.5 h-3.5" />
                   <span>Generate</span>
                 </button>
               </div>
@@ -149,9 +149,9 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
                   title="Copy password to clipboard"
                 >
                   {copied ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={2} />
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5" strokeWidth={2} />
+                    <Copy className="w-3.5 h-3.5" />
                   )}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
                 </button>
@@ -174,7 +174,7 @@ export const AdminResetPasswordModal: React.FC<AdminResetPasswordModalProps> = (
                 disabled={loading}
                 className="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500 text-white font-medium text-xs shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" strokeWidth={1.85} /> : null}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : null}
                 <span>Confirm & Reset Password</span>
               </button>
             </div>

@@ -17,7 +17,7 @@ import {
   Package,
   MessageSquare,
   ClipboardList,
-} from 'lucide-react';
+} from '../icons';
 import { IconBox } from '../common/IconBox';
 import {
   TableContainer,
@@ -375,7 +375,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/60 flex items-start justify-between gap-3 shrink-0">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <IconBox variant="teal" className="mt-0.5">
-              <ClipboardList className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <ClipboardList className="w-[18px] h-[18px]" />
             </IconBox>
             <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -422,7 +422,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
             className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" strokeWidth={1.85} />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -447,7 +447,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
 
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                 Date Attended
               </label>
               <input
@@ -550,7 +550,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                 {/* Owner Name */}
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                    <User className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     Name (Owner of Unit) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -575,7 +575,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                 {/* Item Inspected */}
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <Package className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                    <Package className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     Item Inspected <span className="text-rose-500">*</span>
                   </label>
                   <select
@@ -630,7 +630,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                 {/* Serial Number */}
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <Hash className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                    <Hash className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     Serial Number <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -658,7 +658,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                 {/* Location (Searchable Dropdown) */}
                 <div className={`space-y-1 ${itemInspected === 'Others' ? 'md:col-span-2' : ''}`}>
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     Location (Barangay / Sitio) <span className="text-rose-500">*</span>
                   </label>
                   <SearchableLocationSelect
@@ -681,7 +681,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                    <Camera className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     Proof of Picture ({unitPhotos.length}/3) <span className="text-rose-500">*</span>
                   </label>
                   <span className="text-[11px] text-slate-400">
@@ -709,7 +709,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                           className="absolute top-1.5 right-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white shadow cursor-pointer"
                           title="Remove photo"
                         >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     ))}
@@ -737,7 +737,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                           : 'border-teal-500/50 bg-teal-500/5 hover:bg-teal-500/10 text-teal-700 dark:text-teal-300'
                       }`}
                     >
-                      <Camera className="w-4 h-4" strokeWidth={1.85} />
+                      <Camera className="w-4 h-4" />
                       {compressing
                         ? 'Compressing Photo...'
                         : unitPhotos.length === 0
@@ -756,7 +756,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
               {/* Remarks */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+                  <MessageSquare className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                   Remarks <span className="text-rose-500">*</span>
                 </label>
                 <textarea
@@ -786,9 +786,9 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                   className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
                 >
                   {editingUnitId ? (
-                    <Save className="w-4 h-4" strokeWidth={1.85} />
+                    <Save className="w-4 h-4" />
                   ) : (
-                    <Plus className="w-4 h-4" strokeWidth={1.85} />
+                    <Plus className="w-4 h-4" />
                   )}
                   {editingUnitId ? 'Update Unit Entry' : 'Save Unit Finding'}
                 </button>
@@ -797,7 +797,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
           ) : (
             <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-800 dark:text-emerald-200">
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={1.85} />
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <div>
                   <p className="font-semibold">
                     All {assignedTarget} assigned units have been logged and saved.
@@ -815,7 +815,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                   onClick={() => setAppendExtraMode(true)}
                   className="shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                  <Plus className="w-3.5 h-3.5" />
                   Append Additional Unit
                 </button>
               )}
@@ -897,14 +897,14 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                             onClick={() => handleEditUnit(unit)}
                             className="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <Pencil className="w-4 h-4" strokeWidth={1.85} /> Edit
+                            <Pencil className="w-4 h-4" /> Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteUnit(unit.id)}
                             className="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" strokeWidth={1.85} /> Remove
+                            <Trash2 className="w-4 h-4" /> Remove
                           </button>
                         </div>
                       </div>
@@ -979,7 +979,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                                   className="p-1.5 rounded-lg text-slate-500 hover:text-teal-600 hover:bg-teal-500/10 cursor-pointer"
                                   title="Edit unit"
                                 >
-                                  <Pencil className="w-3.5 h-3.5" strokeWidth={2} />
+                                  <Pencil className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   type="button"
@@ -987,7 +987,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                                   className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                                   title="Remove unit"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </td>
@@ -1019,7 +1019,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
           {isAdmin && memo.memo_type === 'menba' && (
             <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-3">
               <h4 className="text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                <Receipt className="w-4 h-4" strokeWidth={1.85} />
+                <Receipt className="w-4 h-4" />
                 MENBA Contractor Billing Settlement
               </h4>
 
@@ -1077,7 +1077,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
 
           {submitError && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.85} />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{submitError}</span>
             </div>
           )}
@@ -1101,7 +1101,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
                 onClick={() => submitPayload('in_progress')}
                 className="min-h-[44px] px-4 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-200 font-semibold text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                <Save className="w-4 h-4" strokeWidth={1.85} />
+                <Save className="w-4 h-4" />
                 Save In Progress ({unitFindings.length}/{assignedTarget})
               </button>
             )}
@@ -1112,7 +1112,7 @@ export const AttendServiceMemoModal: React.FC<AttendServiceMemoModalProps> = ({
               onClick={() => submitPayload('attended')}
               className="min-h-[44px] px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              <FileCheck className="w-4 h-4" strokeWidth={1.85} />
+              <FileCheck className="w-4 h-4" />
               {isEditingAttended ? 'Save Updated Findings' : 'Complete & Mark Attended'}
             </button>
           </div>

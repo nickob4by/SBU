@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Filter,
-} from 'lucide-react';
+} from '../icons';
 import {
   AccountLocationSummary,
   ParsedAccountLocation,
@@ -169,7 +169,7 @@ export const AccountStatusLocationSummaryTable: React.FC<
       >
         <div className="flex items-start gap-3 min-w-0">
           <IconBox variant="teal">
-            <MapPin className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <MapPin className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +183,7 @@ export const AccountStatusLocationSummaryTable: React.FC<
               </span>
               {selectedLocation && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/70">
-                  <Filter className="w-3 h-3" strokeWidth={2} />
+                  <Filter className="w-3 h-3" />
                   {selectedLocation.label}
                 </span>
               )}
@@ -202,7 +202,7 @@ export const AccountStatusLocationSummaryTable: React.FC<
                     title={`Filter ledger to ${topDormant.label}`}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/90 dark:border-rose-800/70 hover:bg-rose-100/80 dark:hover:bg-rose-900/50 transition-colors cursor-pointer tabular-nums"
                   >
-                    <UserX className="w-3 h-3 shrink-0" strokeWidth={2} />
+                    <UserX className="w-3 h-3 shrink-0" />
                     <span>
                       Top Dormant: {topDormant.barangay} ({topDormant.dormant.toLocaleString()})
                     </span>
@@ -215,7 +215,7 @@ export const AccountStatusLocationSummaryTable: React.FC<
                     title={`Filter ledger to ${topActive.label}`}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/90 dark:border-teal-800/70 hover:bg-teal-100/80 dark:hover:bg-teal-900/50 transition-colors cursor-pointer tabular-nums"
                   >
-                    <CheckCircle2 className="w-3 h-3 shrink-0" strokeWidth={2} />
+                    <CheckCircle2 className="w-3 h-3 shrink-0" />
                     <span>
                       Top Active: {topActive.barangay} ({topActive.active.toLocaleString()})
                     </span>
@@ -228,7 +228,7 @@ export const AccountStatusLocationSummaryTable: React.FC<
                     title={`Filter ledger to ${topExpired.label}`}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/90 dark:border-amber-800/70 hover:bg-amber-100/80 dark:hover:bg-amber-900/50 transition-colors cursor-pointer tabular-nums"
                   >
-                    <AlertTriangle className="w-3 h-3 shrink-0" strokeWidth={2} />
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
                     <span>
                       Highest Expired: {topExpired.barangay} ({topExpired.expired.toLocaleString()})
                     </span>
@@ -250,7 +250,6 @@ export const AccountStatusLocationSummaryTable: React.FC<
               className={`w-3.5 h-3.5 transition-transform duration-200 ${
                 isCollapsed ? 'rotate-0' : 'rotate-180'
               }`}
-              strokeWidth={2}
             />
             <span>{isCollapsed ? 'Expand Summary' : 'Collapse Summary'}</span>
           </button>
@@ -387,7 +386,6 @@ export const AccountStatusLocationSummaryTable: React.FC<
                                     ? 'text-teal-600 dark:text-teal-400'
                                     : 'text-slate-400 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors'
                                 }`}
-                                strokeWidth={2}
                               />
                               <span>{loc.barangay}</span>
                             </div>

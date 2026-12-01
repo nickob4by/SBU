@@ -11,7 +11,7 @@ import {
   Trash2,
   Save,
   Search,
-} from 'lucide-react';
+} from '../icons';
 import {
   MonthlyReport,
   FinancialPerformance,
@@ -484,7 +484,7 @@ export const MonthlyReportUploadModal: React.FC<MonthlyReportUploadModalProps> =
       <div className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/50 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <IconBox variant="teal">
-            <FileSpreadsheet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <FileSpreadsheet className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="min-w-0">
             <h3

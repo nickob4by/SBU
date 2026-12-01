@@ -29,7 +29,7 @@ import {
   ArrowUpDown,
   Banknote,
   Layers,
-} from 'lucide-react';
+} from '../icons';
 import {
   MonthlyReport,
   NormalizedCashFlowCategory,
@@ -547,7 +547,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
               </p>
             </div>
             <IconBox variant="teal">
-              <TrendingUp className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <TrendingUp className="w-[18px] h-[18px]" />
             </IconBox>
           </div>
           <div className="space-y-2">
@@ -578,7 +578,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
               </p>
             </div>
             <IconBox variant="amber">
-              <Receipt className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Receipt className="w-[18px] h-[18px]" />
             </IconBox>
           </div>
           <div className="space-y-2">
@@ -610,9 +610,9 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
             </div>
             <IconBox variant={kpiTotals.netMargin >= 0 ? 'emerald' : 'rose'}>
               {kpiTotals.netMargin >= 0 ? (
-                <TrendingUp className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <TrendingUp className="w-[18px] h-[18px]" />
               ) : (
-                <TrendingDown className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <TrendingDown className="w-[18px] h-[18px]" />
               )}
             </IconBox>
           </div>
@@ -644,7 +644,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
               </p>
             </div>
             <IconBox variant="teal">
-              <Wallet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Wallet className="w-[18px] h-[18px]" />
             </IconBox>
           </div>
           <div className="space-y-2">
@@ -673,7 +673,7 @@ export const MonthlyReportCharts: React.FC<MonthlyReportChartsProps> = ({
               </p>
             </div>
             <IconBox variant="emerald">
-              <Layers className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Layers className="w-[18px] h-[18px]" />
             </IconBox>
           </div>
           <div className="space-y-2">

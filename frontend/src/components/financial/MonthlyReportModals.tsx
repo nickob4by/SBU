@@ -20,7 +20,7 @@ import {
   BookOpen,
   GitCompare,
   Search,
-} from 'lucide-react';
+} from '../icons';
 import {
   AccountDrilldownSpec,
   MonthlyReport,
@@ -142,7 +142,7 @@ export const ReconciliationHealthModal: React.FC<ReconciliationHealthModalProps>
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
           <div className="flex items-center gap-3">
             <IconBox variant={health.allPassed ? 'emerald' : 'amber'}>
-              <ShieldCheck className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <ShieldCheck className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <h3
@@ -319,7 +319,7 @@ export const AccountDrilldownModal: React.FC<AccountDrilldownModalProps> = ({
           <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-950/40 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <IconBox variant="teal">
-                <BookOpen className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <BookOpen className="w-[18px] h-[18px]" />
               </IconBox>
               <div className="min-w-0">
                 <h3
@@ -822,7 +822,7 @@ export const MultiMonthComparisonModal: React.FC<MultiMonthComparisonModalProps>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <IconBox variant="teal">
-                <GitCompare className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <GitCompare className="w-[18px] h-[18px]" />
               </IconBox>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">

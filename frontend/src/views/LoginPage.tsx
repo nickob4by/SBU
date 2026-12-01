@@ -10,7 +10,7 @@ import {
   Moon,
   ShieldCheck,
   ArrowRight,
-} from 'lucide-react';
+} from '../components/icons';
 import { PersonnelAccount } from '../types/auth';
 import { ForgotPasswordModal } from '../components/auth/ForgotPasswordModal';
 import { SolarBackdrop } from '../components/common/SolarBackdrop';
@@ -116,12 +116,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         >
           {theme === 'dark' ? (
             <>
-              <Sun className="w-3.5 h-3.5 text-amber-400" strokeWidth={2} />
+              <Sun className="w-3.5 h-3.5 text-amber-400" />
               <span>Light Mode</span>
             </>
           ) : (
             <>
-              <Moon className="w-3.5 h-3.5 text-dasureco-teal" strokeWidth={2} />
+              <Moon className="w-3.5 h-3.5 text-dasureco-teal" />
               <span>Dark Mode</span>
             </>
           )}
@@ -172,7 +172,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <div className="relative z-10 hidden sm:grid grid-cols-2 gap-3 pt-5 border-t border-white/15 text-xs text-teal-100">
               <div className="flex items-start gap-2.5">
                 <div className="p-1.5 rounded-lg bg-dasureco-emerald/25 text-dasureco-gold shrink-0">
-                  <Sun className="w-4 h-4" strokeWidth={1.85} />
+                  <Sun className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="font-semibold text-white">SBU Operations</p>
@@ -182,7 +182,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
               <div className="flex items-start gap-2.5">
                 <div className="p-1.5 rounded-lg bg-dasureco-emerald/25 text-dasureco-gold shrink-0">
-                  <ShieldCheck className="w-4 h-4" strokeWidth={1.85} />
+                  <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="font-semibold text-white">Authorized Access</p>
@@ -216,7 +216,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   aria-live="polite"
                   className="mb-5 rounded-xl p-3.5 text-sm flex items-start gap-3 border bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800/70"
                 >
-                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" strokeWidth={1.85} />
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="font-semibold text-xs sm:text-sm">Sign In Failed</p>
                     <p className="text-xs mt-0.5 text-rose-700 dark:text-rose-300">{error}</p>
@@ -236,7 +236,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </label>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 dark:text-slate-400">
-                      <User className="w-4 h-4" strokeWidth={1.85} />
+                      <User className="w-4 h-4" />
                     </div>
                     <input
                       ref={usernameRef}
@@ -292,7 +292,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </div>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 dark:text-slate-400">
-                      <Lock className="w-4 h-4" strokeWidth={1.85} />
+                      <Lock className="w-4 h-4" />
                     </div>
                     <input
                       ref={passwordRef}
@@ -325,7 +325,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                       aria-pressed={showPassword}
                       className="absolute inset-y-0 right-0 min-w-11 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-dasureco-teal dark:hover:text-teal-400 transition-colors rounded-r-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-dasureco-teal/60 dark:focus-visible:ring-teal-400/60 cursor-pointer"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" strokeWidth={1.85} /> : <Eye className="w-4 h-4" strokeWidth={1.85} />}
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                   {fieldErrors.password && (
@@ -358,13 +358,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-dasureco-gold" strokeWidth={1.85} />
+                      <Loader2 className="w-4 h-4 animate-spin text-dasureco-gold" />
                       <span>Authenticating...</span>
                     </>
                   ) : (
                     <>
                       <span>Sign In to Solar Portal</span>
-                      <ArrowRight className="w-4 h-4 text-dasureco-gold" strokeWidth={1.85} />
+                      <ArrowRight className="w-4 h-4 text-dasureco-gold" />
                     </>
                   )}
                 </button>

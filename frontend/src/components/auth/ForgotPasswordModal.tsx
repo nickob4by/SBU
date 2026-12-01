@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, X } from 'lucide-react';
+import { ShieldAlert, X } from '../icons';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { IconBox } from '../common/IconBox';
 
@@ -20,7 +20,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <IconBox variant="amber">
-                <ShieldAlert className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                <ShieldAlert className="w-[18px] h-[18px]" />
               </IconBox>
               <div>
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">Forgot Password?</h3>
@@ -33,7 +33,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
               aria-label="Close modal"
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" strokeWidth={1.85} />
+              <X className="w-4 h-4" />
             </button>
           </div>
 

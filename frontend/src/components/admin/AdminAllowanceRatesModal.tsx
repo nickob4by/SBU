@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal, X } from '../icons';
 import { AllowanceRateConfig } from '../../types/travelAllowance';
 import { NativeModalDialog } from '../common/NativeModalDialog';
 import { IconBox } from '../common/IconBox';
@@ -28,7 +28,7 @@ export const AdminAllowanceRatesModal: React.FC<AdminAllowanceRatesModalProps> =
       <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-950/40 shrink-0">
         <div className="flex items-center gap-3">
           <IconBox variant="teal">
-            <SlidersHorizontal className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <SlidersHorizontal className="w-[18px] h-[18px]" />
           </IconBox>
           <div>
             <h3

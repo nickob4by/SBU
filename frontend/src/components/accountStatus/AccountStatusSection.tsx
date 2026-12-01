@@ -22,7 +22,7 @@ import {
   GitCompare,
   ArrowUpDown,
   FolderKanban,
-} from 'lucide-react';
+} from '../icons';
 import {
   ACCOUNT_MOVEMENT_OPTIONS,
   ACCOUNT_STATUS_META,
@@ -933,7 +933,7 @@ export const AccountStatusSection: React.FC<AccountStatusSectionProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <IconBox variant="teal">
-              <Users className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <Users className="w-[18px] h-[18px]" />
             </IconBox>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -1000,7 +1000,7 @@ export const AccountStatusSection: React.FC<AccountStatusSectionProps> = ({
                   </>
                 ) : (
                   <>
-                    <Upload className="w-4 h-4" strokeWidth={2} />
+                    <Upload className="w-4 h-4" />
                     <span>Upload Excel (.xlsx)</span>
                   </>
                 )}
@@ -1013,7 +1013,6 @@ export const AccountStatusSection: React.FC<AccountStatusSectionProps> = ({
             >
               <FolderKanban
                 className="w-4 h-4 text-teal-600 dark:text-teal-400"
-                strokeWidth={1.85}
               />
               <span>Manage Workbooks ({periods.length})</span>
             </button>
@@ -1032,7 +1031,6 @@ export const AccountStatusSection: React.FC<AccountStatusSectionProps> = ({
                 <>
                   <FileSpreadsheet
                     className="w-4 h-4 text-teal-600 dark:text-teal-400"
-                    strokeWidth={1.85}
                   />
                   <span>Export Filtered</span>
                 </>
@@ -1337,7 +1335,7 @@ export const AccountStatusSection: React.FC<AccountStatusSectionProps> = ({
                   Location:{' '}
                   {selectedLocation ? selectedLocation.label : `${municipalityFilter} (All Barangays)`}
                 </span>
-                <X className="w-3.5 h-3.5" strokeWidth={2} />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}

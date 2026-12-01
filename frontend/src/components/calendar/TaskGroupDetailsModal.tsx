@@ -13,7 +13,7 @@ import {
   Trash2,
   UserCheck,
   X,
-} from 'lucide-react';
+} from '../icons';
 import {
   AssignedTask,
   AssignedTaskGroup,

@@ -11,7 +11,7 @@ import {
   MoreVertical,
   ChevronLeft,
   ChevronRight,
-} from 'lucide-react';
+} from '../components/icons';
 import { BlankState } from '../components/BlankState';
 import { IconBox } from '../components/common/IconBox';
 import { RowActionMenu } from '../components/common/RowActionMenu';
@@ -254,7 +254,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
                 <IconBox variant="teal">
-                  <FileSpreadsheet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  <FileSpreadsheet className="w-[18px] h-[18px]" />
                 </IconBox>
                 <div className="min-w-0">
                   <h3 className="font-display text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-slate-800 dark:text-slate-100">

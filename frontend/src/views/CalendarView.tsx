@@ -19,7 +19,7 @@ import {
   Trash2,
   User,
   X,
-} from 'lucide-react';
+} from '../components/icons';
 import { api } from '../api';
 import { API_BASE } from '../config/apiConfig';
 import { authFetch } from '../utils/authToken';
@@ -806,7 +806,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
         {occ.isRecurring && (
           <RefreshCw
             className="w-2.5 h-2.5 shrink-0 opacity-75"
-            strokeWidth={2.25}
             aria-label="Recurring event"
           />
         )}
@@ -941,7 +940,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                       {isBusy ? (
                         <Loader2 className="w-2.5 h-2.5 animate-spin" />
                       ) : (
-                        occ.isCompleted && <Check className="w-3 h-3" strokeWidth={3} />
+                        occ.isCompleted && <Check className="w-3 h-3" />
                       )}
                     </button>
                   ) : (
@@ -967,7 +966,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                           title="Recurring series"
                           className="shrink-0 mt-0.5 text-slate-500 dark:text-slate-400"
                         >
-                          <RefreshCw className="w-3 h-3" strokeWidth={2} />
+                          <RefreshCw className="w-3 h-3" />
                         </span>
                       )}
                     </div>
@@ -1068,7 +1067,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
               }}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" strokeWidth={2.25} />
+              <Plus className="w-3.5 h-3.5" />
               Assign Task
             </button>
           </div>
@@ -1081,7 +1080,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-500/30 text-[#006784] dark:text-teal-300 flex items-center justify-center shrink-0">
-                    <CalendarCheck className="w-5 h-5" strokeWidth={1.9} />
+                    <CalendarCheck className="w-5 h-5" />
                   </div>
                   <h2 className="font-display text-lg sm:text-xl font-bold tracking-[-0.015em] text-slate-900 dark:text-white truncate">
                     {periodHeading}
@@ -1149,7 +1148,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                     onClick={() => openCreateModal(selectedDate || todayYmd)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
                   >
-                    <Plus className="w-4 h-4" strokeWidth={2.25} />
+                    <Plus className="w-4 h-4" />
                     New Event
                   </button>
                 )}
@@ -1830,7 +1829,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                             }}
                             className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-5 h-5 rounded-md flex items-center justify-center text-slate-400 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-500/20 transition-[opacity,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
                           >
-                            <Plus className="w-3.5 h-3.5" strokeWidth={2.25} />
+                            <Plus className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -2063,7 +2062,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                                         : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 hover:border-[#006784] dark:hover:border-teal-400'
                                     }`}
                                   >
-                                    {occ.isCompleted && <Check className="w-3 h-3" strokeWidth={3} />}
+                                    {occ.isCompleted && <Check className="w-3 h-3" />}
                                   </button>
                                 ) : (
                                   <span
@@ -2248,7 +2247,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ currentUser }) => {
                   title="Schedule event on selected date"
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#006784] dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200/80 dark:border-teal-800/60 transition-colors cursor-pointer shrink-0"
                 >
-                  <Plus className="w-3 h-3" strokeWidth={2.25} />
+                  <Plus className="w-3 h-3" />
                   Add
                 </button>
               )}

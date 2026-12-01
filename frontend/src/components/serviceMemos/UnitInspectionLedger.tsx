@@ -10,7 +10,7 @@ import {
   Calendar,
   ChevronDown,
   Check,
-} from 'lucide-react';
+} from '../icons';
 import {
   ServiceMemo,
   UnitFindingWithMemo,
@@ -232,7 +232,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
           <div className="flex items-start gap-3">
             <IconBox variant="teal">
-              <ClipboardList className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <ClipboardList className="w-[18px] h-[18px]" />
             </IconBox>
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -247,7 +247,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {selectedBarangay && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                <Filter className="w-3 h-3" strokeWidth={2} />
+                <Filter className="w-3 h-3" />
                 Barangay: {selectedBarangay}
                 {onClearBarangay && (
                   <button
@@ -256,7 +256,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                     aria-label="Clear barangay filter"
                     className="ml-1 hover:text-amber-900 dark:hover:text-white cursor-pointer"
                   >
-                    <X className="w-3 h-3" strokeWidth={2} />
+                    <X className="w-3 h-3" />
                   </button>
                 )}
               </span>
@@ -280,7 +280,6 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
           <div className="relative flex-1">
             <Search
               className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              strokeWidth={2}
             />
             <input
               type="text"
@@ -332,14 +331,13 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                  <Calendar className="w-3.5 h-3.5 shrink-0" />
                   <span>{activeDateFilter ? activeDateFilter.label : 'All Dates'}</span>
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
                     isDateMenuOpen ? 'rotate-180' : ''
                   }`}
-                  strokeWidth={2}
                 />
               </button>
 
@@ -370,7 +368,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                         }`}
                       >
                         <span>{opt.label}</span>
-                        {selected && <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} />}
+                        {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
                       </button>
                     );
                   })}
@@ -385,7 +383,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                     }`}
                   >
                     <span>Custom Range</span>
-                    {datePreset === 'CUSTOM' && <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} />}
+                    {datePreset === 'CUSTOM' && <Check className="w-3.5 h-3.5 shrink-0" />}
                   </button>
 
                   {showCustomInputs && (
@@ -452,7 +450,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
         <div className="md:hidden space-y-2.5">
           {filtered.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-400">
-              <Filter className="w-5 h-5 mx-auto mb-1.5 opacity-60" strokeWidth={1.85} />
+              <Filter className="w-5 h-5 mx-auto mb-1.5 opacity-60" />
               No unit inspection records match your filters.
             </div>
           ) : (
@@ -521,7 +519,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                       </span>
                     </div>
                     <div className="col-span-2 flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" strokeWidth={2} />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                       <span>{u.location}</span>
                     </div>
                   </div>
@@ -632,7 +630,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                             >
                               <img src={p.photo_url} alt={p.label} className="w-8 h-8 object-cover" />
                               <span className="absolute inset-0 bg-slate-950/35 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white">
-                                <ZoomIn className="w-3 h-3" strokeWidth={2} />
+                                <ZoomIn className="w-3 h-3" />
                               </span>
                             </button>
                           ))}
@@ -683,7 +681,7 @@ export const UnitInspectionLedger: React.FC<UnitInspectionLedgerProps> = ({
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
                   aria-label="Close photo lightbox"
                 >
-                  <X className="w-4 h-4" strokeWidth={1.85} />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
               <div className="p-3 sm:p-5 flex items-center justify-center bg-slate-100 dark:bg-slate-950 max-h-[75vh]">

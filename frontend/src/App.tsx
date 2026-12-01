@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from './components/icons';
 import { ThemeProvider } from './context/ThemeContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { Sidebar, MainTab, SubTab } from './components/Sidebar';
@@ -361,7 +361,7 @@ export function AppContent() {
             <Suspense
               fallback={
                 <div className="py-20 flex flex-col items-center justify-center gap-3 text-sm text-slate-500 dark:text-slate-400">
-                  <Loader2 className="w-6 h-6 animate-spin text-teal-600 dark:text-teal-400" strokeWidth={1.85} />
+                  <Loader2 className="w-6 h-6 animate-spin text-teal-600 dark:text-teal-400" />
                   <span>Loading module...</span>
                 </div>
               }

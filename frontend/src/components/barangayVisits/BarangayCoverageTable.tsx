@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { MapPin, Filter, ChevronDown, CheckCircle2, AlertCircle, Plus } from 'lucide-react';
+import { MapPin, Filter, ChevronDown, CheckCircle2, AlertCircle, Plus } from '../icons';
 import { BarangayCoverageSummary } from '../../types/barangayVisit';
 import { IconBox } from '../common/IconBox';
 import {
@@ -66,7 +66,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
       >
         <div className="flex items-start gap-3 min-w-0">
           <IconBox variant="teal">
-            <MapPin className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <MapPin className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -121,7 +121,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {selectedBarangay && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
-              <Filter className="w-3 h-3" strokeWidth={2} />
+              <Filter className="w-3 h-3" />
               {selectedBarangay}
             </span>
           )}
@@ -161,7 +161,6 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
               className={`w-3.5 h-3.5 transition-transform duration-[250ms] ease-emphasized ${
                 isCollapsed ? 'rotate-0' : 'rotate-180'
               }`}
-              strokeWidth={2}
             />
             <span>{isCollapsed ? 'Expand Coverage' : 'Collapse Coverage'}</span>
           </button>
@@ -183,7 +182,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
             <div className="md:hidden space-y-2 max-h-[380px] overflow-y-auto scrollbar-thin pr-0.5">
               {displayedSummaries.length === 0 ? (
                 <div className="py-8 text-center text-slate-400">
-                  <MapPin className="w-5 h-5 mx-auto mb-1.5 opacity-60" strokeWidth={1.85} />
+                  <MapPin className="w-5 h-5 mx-auto mb-1.5 opacity-60" />
                   <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     No barangays match the current filter
                   </p>
@@ -205,7 +204,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900 dark:text-white">
-                            <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400 shrink-0" strokeWidth={2} />
+                            <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400 shrink-0" />
                             <span className="truncate">{s.barangay}</span>
                           </div>
                           <p className="text-[11px] text-slate-400 pl-5">{s.municipality}</p>
@@ -219,12 +218,12 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
                         >
                           {isVisited ? (
                             <>
-                              <CheckCircle2 className="w-3 h-3" strokeWidth={2} />
+                              <CheckCircle2 className="w-3 h-3" />
                               {s.visit_count} {s.visit_count === 1 ? 'Visit' : 'Visits'}
                             </>
                           ) : (
                             <>
-                              <AlertCircle className="w-3 h-3" strokeWidth={2} />
+                              <AlertCircle className="w-3 h-3" />
                               Unvisited
                             </>
                           )}
@@ -248,7 +247,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
                               }}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 cursor-pointer"
                             >
-                              <Plus className="w-3 h-3" strokeWidth={2.2} />
+                              <Plus className="w-3 h-3" />
                               Log Visit
                             </button>
                           </div>
@@ -315,7 +314,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
                         >
                           <td className={`py-2.5 px-4 font-semibold text-slate-900 dark:text-slate-100 ${firstCellClass}`}>
                             <div className="flex items-center gap-2">
-                              <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400 shrink-0" strokeWidth={2} />
+                              <MapPin className="w-3.5 h-3.5 text-dasureco-teal dark:text-teal-400 shrink-0" />
                               <span>{s.barangay}</span>
                             </div>
                           </td>
@@ -332,12 +331,12 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
                             >
                               {isVisited ? (
                                 <>
-                                  <CheckCircle2 className="w-3 h-3" strokeWidth={2} />
+                                  <CheckCircle2 className="w-3 h-3" />
                                   Visited
                                 </>
                               ) : (
                                 <>
-                                  <AlertCircle className="w-3 h-3" strokeWidth={2} />
+                                  <AlertCircle className="w-3 h-3" />
                                   Unvisited
                                 </>
                               )}
@@ -370,7 +369,7 @@ export const BarangayCoverageTable: React.FC<BarangayCoverageTableProps> = ({
                                     }}
                                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold text-[#006784] dark:text-teal-300 hover:bg-teal-500/15 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity cursor-pointer shrink-0"
                                   >
-                                    <Plus className="w-3 h-3" strokeWidth={2.2} />
+                                    <Plus className="w-3 h-3" />
                                     Log Visit
                                   </button>
                                 )}

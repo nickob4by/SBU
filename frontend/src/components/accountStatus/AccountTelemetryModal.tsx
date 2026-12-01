@@ -9,7 +9,7 @@ import {
   MapPin,
   User,
   Tag,
-} from 'lucide-react';
+} from '../icons';
 import {
   ACCOUNT_STATUS_META,
   AccountStatusRecord,
@@ -83,7 +83,7 @@ export const AccountTelemetryModal: React.FC<AccountTelemetryModalProps> = ({
       <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <IconBox variant="teal">
-            <Activity className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <Activity className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">

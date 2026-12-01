@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check } from '../icons';
 
 interface CopySerialButtonProps {
   value: string;
@@ -60,7 +60,7 @@ export const CopySerialButton: React.FC<CopySerialButtonProps> = ({
               : 'opacity-0 group-hover/copy:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          {copied ? <Check className="w-3 h-3" strokeWidth={2} /> : <Copy className="w-3 h-3" strokeWidth={2} />}
+          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
         </button>
       )}
     </span>

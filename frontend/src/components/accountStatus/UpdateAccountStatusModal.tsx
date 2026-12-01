@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tag, X, Loader2, Save } from 'lucide-react';
+import { Tag, X, Loader2, Save } from '../icons';
 import {
   ACCOUNT_STATUS_META,
   ACCOUNT_STATUS_OPTIONS,
@@ -69,7 +69,7 @@ const UpdateAccountStatusForm: React.FC<UpdateAccountStatusFormProps> = ({
       <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <IconBox variant="amber">
-            <Tag className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <Tag className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="min-w-0">
             <h3

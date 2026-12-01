@@ -12,7 +12,7 @@ import {
   Trash2,
   User,
   X,
-} from 'lucide-react';
+} from '../icons';
 import {
   CALENDAR_REMINDER_OPTIONS,
   CalendarOccurrence,
@@ -163,7 +163,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
             className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-xs shrink-0"
             style={{ backgroundColor: colorCls.dotHex }}
           >
-            <CalendarCheck className="w-4 h-4" strokeWidth={2} />
+            <CalendarCheck className="w-4 h-4" />
           </div>
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${colorCls.pillClass}`}
@@ -187,7 +187,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
                 title="Edit event"
                 className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition-colors cursor-pointer"
               >
-                <Pencil className="w-4 h-4" strokeWidth={2} />
+                <Pencil className="w-4 h-4" />
               </button>
               <button
                 type="button"
@@ -196,7 +196,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
                 title="Delete event"
                 className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
               >
-                <Trash2 className="w-4 h-4" strokeWidth={2} />
+                <Trash2 className="w-4 h-4" />
               </button>
             </>
           ) : (
@@ -212,7 +212,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
             aria-label="Close details"
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" strokeWidth={2} />
+            <X className="w-4 h-4" />
           </button>
         </div>
       </div>

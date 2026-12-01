@@ -18,7 +18,7 @@ import {
   ArrowRight,
   User,
   Printer,
-} from 'lucide-react';
+} from '../icons';
 import { IconBox } from '../common/IconBox';
 import {
   TableContainer,
@@ -491,7 +491,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <IconBox variant="teal">
-              <ArrowLeftRight className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              <ArrowLeftRight className="w-[18px] h-[18px]" />
             </IconBox>
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -500,15 +500,15 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                 </h3>
                 {isAdmin ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                    <ShieldCheck className="w-3 h-3" strokeWidth={2} /> Admin Full Access
+                    <ShieldCheck className="w-3 h-3" /> Admin Full Access
                   </span>
                 ) : canInput ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                    <Pencil className="w-3 h-3" strokeWidth={2} /> Can Input &amp; Update
+                    <Pencil className="w-3 h-3" /> Can Input &amp; Update
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                    <Lock className="w-3 h-3" strokeWidth={2} /> View Only Access
+                    <Lock className="w-3 h-3" /> View Only Access
                   </span>
                 )}
               </div>
@@ -528,7 +528,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                 }}
                 className="min-h-[40px] sm:min-h-[36px] px-4 py-2 rounded-xl bg-dasureco-teal hover:bg-dasureco-teal-dark dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold flex items-center gap-2 shadow-sm active:scale-[0.98] transition-[transform,opacity,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
               >
-                <Plus className="w-4 h-4" strokeWidth={1.85} />
+                <Plus className="w-4 h-4" />
                 Log Unit Movement
               </button>
             )}
@@ -541,7 +541,6 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
           <div className="relative flex-1 min-w-0">
             <Search
               className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              strokeWidth={2}
             />
             <input
               type="text"
@@ -589,7 +588,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
         {/* Custom Date Range Pickers */}
         {dateFilterType === 'CUSTOM' && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" strokeWidth={2} />
+            <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
             <span className="text-slate-500">From:</span>
             <input
               type="date"
@@ -611,7 +610,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-medium text-slate-400 mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" strokeWidth={2} /> Status:
+              <Filter className="w-3.5 h-3.5" /> Status:
             </span>
             {(['ALL', 'Pending', 'Completed', 'Verified'] as const).map((st) => {
               const active = statusFilter === st;
@@ -685,7 +684,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                       aria-haspopup="menu"
                       aria-expanded={actionMenu?.item.id === m.id}
                     >
-                      <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                      <MoreVertical className="w-4 h-4" />
                     </button>
                   </div>
 
@@ -695,7 +694,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                       <span className="font-mono font-normal text-slate-400">({m.account_no})</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" strokeWidth={2} />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                       <span>{m.barangay}</span>
                       <span>·</span>
                       <span>{m.project_batch}</span>
@@ -715,7 +714,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
 
                   <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
                     <span className="truncate max-w-[44%]">{m.previous_location}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-teal-500 shrink-0" strokeWidth={2} />
+                    <ArrowRight className="w-3.5 h-3.5 text-teal-500 shrink-0" />
                     <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[44%]">
                       {m.new_location}
                     </span>
@@ -723,7 +722,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
 
                   <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
                     <span className="flex items-center gap-1">
-                      <User className="w-3.5 h-3.5" strokeWidth={2} /> {m.personnel}
+                      <User className="w-3.5 h-3.5" /> {m.personnel}
                     </span>
                     {m.remarks && <span className="truncate max-w-[55%]">{m.remarks}</span>}
                   </div>
@@ -808,7 +807,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                       </td>
                       <td className={`py-2.5 px-2 font-medium text-slate-800 dark:text-slate-200 max-w-[120px] ${midCellClass}`}>
                         <div className="flex items-start gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 mt-0.5" strokeWidth={2} />
+                          <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0 mt-0.5" />
                           <span className="leading-snug">{m.barangay}</span>
                         </div>
                       </td>
@@ -884,7 +883,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                             aria-haspopup="menu"
                             aria-expanded={isMenuActive}
                           >
-                            <MoreVertical className="w-4 h-4" strokeWidth={1.85} />
+                            <MoreVertical className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
@@ -1027,7 +1026,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
             <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-rose-50/50 dark:bg-rose-950/20">
               <div className="flex items-center gap-2.5">
                 <IconBox variant="rose">
-                  <AlertTriangle className="w-[18px] h-[18px]" strokeWidth={1.85} />
+                  <AlertTriangle className="w-[18px] h-[18px]" />
                 </IconBox>
                 <div>
                   <span className="text-xs font-medium text-rose-600 dark:text-rose-400 block">
@@ -1043,7 +1042,7 @@ export const UnitMovementsSection: React.FC<UnitMovementsSectionProps> = ({
                 onClick={() => setDeletingMovement(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <X className="w-4 h-4" strokeWidth={1.85} />
+                <X className="w-4 h-4" />
               </button>
             </div>
 

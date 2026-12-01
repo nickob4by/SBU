@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   Upload,
   Calendar,
-} from 'lucide-react';
+} from '../icons';
 import {
   ACCOUNT_STATUS_META,
   ACCOUNT_STATUS_OPTIONS,
@@ -100,7 +100,7 @@ export const AccountStatusImportModal: React.FC<AccountStatusImportModalProps> =
       <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <IconBox variant="teal">
-            <FileSpreadsheet className="w-[18px] h-[18px]" strokeWidth={1.85} />
+            <FileSpreadsheet className="w-[18px] h-[18px]" />
           </IconBox>
           <div className="min-w-0">
             <h3
