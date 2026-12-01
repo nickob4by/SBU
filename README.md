@@ -106,3 +106,44 @@ Use the [Hostinger VPS runbook](HOSTINGER_VPS_MIGRATION.md) for the exact Linux 
 | `SBU_CORS_ORIGINS` | Allowed frontend origins when cross-origin API access is needed. See the runbook for the same-origin Nginx setup. |
 
 Keep database files, JSON exports, uploaded documents, backups, and production secrets outside Git. Keep secrets out of `VITE_*` variables because Vite exposes them to browser code.
+
+### Pull and deploy updates on Hostinger VPS (IT workflow)
+
+Once the repository is cloned on the VPS (default path `/opt/dasureco-sbu/app`), IT does not need to re-clone for future updates. Pull the latest `main` branch and rebuild only what changed:
+
+1. **Pull the latest changes**
+
+```bash
+cd /opt/dasureco-sbu/app
+git checkout main
+git pull --ff-only origin main
+```
+
+2. **Rebuild and deploy the frontend** (whenever `frontend/` changed)
+
+```bash
+cd /opt/dasureco-sbu/app/frontend
+npm ci
+npm run build
+sudo rsync -av --delete dist/ /var/www/dasureco-sbu/
+```
+
+3. **Rebuild and restart the backend** (whenever `sbu-backend/` changed)
+
+```bash
+# Build the updated Linux release binary
+cd /opt/dasureco-sbu/app/sbu-backend
+cargo build --release --locked
+
+# Stop the service, take a consistent SQLite backup, then start it again
+sudo systemctl stop dasureco-sbu
+mkdir -p /var/lib/dasureco-sbu/backups
+sqlite3 -readonly /var/lib/dasureco-sbu/data/sbu.db ".backup '/var/lib/dasureco-sbu/backups/sbu-$(date +%Y%m%d-%H%M%S).db'"
+sudo systemctl start dasureco-sbu
+
+# Verify service status and health endpoint
+sudo systemctl status dasureco-sbu --no-pager
+curl --fail --silent --show-error http://127.0.0.1:8080/api/health
+```
+
+> **Note:** If an update only touches `frontend/`, run steps 1 and 2 only—no backend rebuild or downtime is required. Runtime files (`/var/lib/dasureco-sbu/` and `/etc/dasureco-sbu/backend.env`) live outside Git and are preserved across `git pull`.
